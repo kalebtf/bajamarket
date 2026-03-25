@@ -1,17 +1,16 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from '@/lib/translations'
 import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Card, CardContent } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { Label } from '@/components/ui/label'
-import { ArrowLeft, Search as SearchIcon, SlidersHorizontal, MapPin } from 'lucide-react'
+import { ArrowLeft, Search as SearchIcon, SlidersHorizontal, MapPin, ShoppingBag } from 'lucide-react'
 import Image from 'next/image'
 
 const CATEGORIES = ['electronica', 'ropa', 'muebles', 'vehiculos', 'hogar', 'deportes', 'juguetes', 'otros']
@@ -33,11 +32,12 @@ interface Listing {
 export default function SearchPage() {
   const t = useTranslations()
   const router = useRouter()
+  const searchParams = useSearchParams()
   const [searchQuery, setSearchQuery] = useState('')
   const [listings, setListings] = useState<Listing[]>([])
   const [loading, setLoading] = useState(true)
   const [filters, setFilters] = useState({
-    category: '',
+    category: searchParams?.get('category') || '',
     city: '',
     condition: '',
     minPrice: '',
@@ -45,6 +45,14 @@ export default function SearchPage() {
     sortBy: 'newest',
   })
   const supabase = createClient()
+
+  useEffect(() => {
+    // Update category from URL params
+    const categoryParam = searchParams?.get('category')
+    if (categoryParam) {
+      setFilters(prev => ({ ...prev, category: categoryParam }))
+    }
+  }, [searchParams])
 
   useEffect(() => {
     fetchListings()
@@ -120,15 +128,15 @@ export default function SearchPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="min-h-screen bg-gray-50 pb-24">
       {/* Header */}
-      <header className="sticky top-0 z-50 w-full border-b bg-background">
-        <div className="container flex h-16 items-center gap-4 px-4">
+      <header className="sticky top-0 z-50 w-full bg-white border-b shadow-sm">
+        <div className="container flex h-16 items-center gap-4 px-4 max-w-7xl mx-auto">
           <Button variant="ghost" size="icon" onClick={() => router.back()}>
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <div className="flex-1 relative">
-            <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+            <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
             <Input
               type="search"
               placeholder={t('common.search')}
@@ -259,55 +267,63 @@ export default function SearchPage() {
       </header>
 
       {/* Results */}
-      <main className="container px-4 py-6">
+      <main className="container px-4 py-6 max-w-7xl mx-auto">
         <div className="mb-4 flex items-center justify-between">
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-gray-600 font-medium">
             {filteredListings.length} {filteredListings.length === 1 ? 'resultado' : 'resultados'}
+            {filters.category && ` en ${t(`listing.categories.${filters.category}`)}`}
           </p>
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
             {[1, 2, 3, 4].map((i) => (
-              <Card key={i} className="overflow-hidden animate-pulse">
-                <div className="aspect-square bg-muted" />
+              <Card key={i} className="overflow-hidden border-0 shadow-sm animate-pulse">
+                <div className="aspect-square bg-gray-200" />
                 <CardContent className="p-4">
-                  <div className="h-4 bg-muted rounded mb-2" />
-                  <div className="h-6 bg-muted rounded w-20" />
+                  <div className="h-4 bg-gray-200 rounded mb-2" />
+                  <div className="h-6 bg-gray-200 rounded w-20" />
                 </CardContent>
               </Card>
             ))}
           </div>
         ) : filteredListings.length === 0 ? (
           <div className="text-center py-12">
-            <p className="text-muted-foreground">No se encontraron resultados</p>
+            <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gray-100 mb-4">
+              <ShoppingBag className="h-10 w-10 text-gray-400" />
+            </div>
+            <p className="text-gray-600 font-medium">No se encontraron resultados</p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
             {filteredListings.map((listing) => (
               <Card
                 key={listing.id}
-                className="overflow-hidden hover:shadow-lg transition-shadow cursor-pointer"
+                className="marketplace-card group cursor-pointer"
                 onClick={() => router.push(`/listings/${listing.id}`)}
               >
-                <div className="aspect-square relative bg-muted">
+                <div className="marketplace-card-image">
                   {listing.listing_images && listing.listing_images.length > 0 ? (
                     <Image
                       src={listing.listing_images[0].image_url}
                       alt={listing.title}
                       fill
-                      className="object-cover"
+                      className="object-cover group-hover:scale-105 transition-transform duration-200"
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-muted-foreground">
-                      Sin imagen
+                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-100 to-gray-200">
+                      <ShoppingBag className="h-12 w-12 text-gray-300" />
                     </div>
                   )}
                 </div>
-                <CardContent className="p-4">
-                  <h3 className="font-semibold text-sm line-clamp-2 mb-2">{listing.title}</h3>
-                  <p className="text-lg font-bold text-primary">${listing.price.toLocaleString('es-MX')}</p>
-                  <div className="flex items-center gap-1 text-xs text-muted-foreground mt-2">
+                <CardContent className="p-3">
+                  <h3 className="font-semibold text-sm line-clamp-2 mb-2 text-gray-900 group-hover:text-primary transition-colors">
+                    {listing.title}
+                  </h3>
+                  <p className="text-xl font-bold text-primary mb-2">
+                    ${listing.price.toLocaleString('es-MX')}
+                  </p>
+                  <div className="flex items-center gap-1 text-xs text-gray-500">
                     <MapPin className="h-3 w-3" />
                     <span className="capitalize">{listing.city}</span>
                   </div>

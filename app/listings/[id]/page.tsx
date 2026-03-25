@@ -197,6 +197,31 @@ export default function ListingDetailPage() {
     window.open(whatsappUrl, '_blank')
   }
 
+  const handleSendMessage = async () => {
+    if (!user || !listing) {
+      router.push('/auth/login')
+      return
+    }
+
+    try {
+      // Create a message to start the conversation
+      const { error } = await supabase.from('messages').insert({
+        listing_id: listing.id,
+        sender_id: user.id,
+        receiver_id: listing.user_id,
+        content: `Hola! Me interesa tu publicación: ${listing.title}`,
+      })
+
+      if (error) throw error
+      
+      toast.success('Mensaje enviado')
+      router.push('/messages')
+    } catch (error: any) {
+      console.error('Error sending message:', error)
+      toast.error(error.message || 'Error al enviar mensaje')
+    }
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -365,9 +390,18 @@ export default function ListingDetailPage() {
       </main>
 
       {/* Bottom Action Bar */}
-      {!isOwner && (
-        <div className="fixed bottom-0 left-0 right-0 z-50 bg-background border-t p-4">
-          <div className="container max-w-2xl flex gap-2">
+      {!isOwner && listing.users && (
+        <div className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t p-4 shadow-lg">
+          <div className="container max-w-2xl flex gap-3">
+            <Button
+              size="lg"
+              variant="outline"
+              className="flex-1"
+              onClick={() => user ? handleSendMessage() : router.push('/auth/login')}
+            >
+              <MessageCircle className="mr-2 h-5 w-5" />
+              Enviar Mensaje
+            </Button>
             <Button
               size="lg"
               className="flex-1"
@@ -375,7 +409,7 @@ export default function ListingDetailPage() {
               disabled={!listing.users.phone}
             >
               <MessageCircle className="mr-2 h-5 w-5" />
-              {t('listing.contactSeller')}
+              WhatsApp
             </Button>
           </div>
         </div>

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { toast } from 'sonner'
 import { Home, Search, Plus, MessageCircle, User, MapPin, ShoppingBag } from 'lucide-react'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -55,6 +56,8 @@ export default function HomePage() {
   const fetchListings = async () => {
     try {
       setLoading(true)
+      console.log('Fetching listings from Supabase...')
+      
       const { data, error } = await supabase
         .from('listings')
         .select(`
@@ -66,10 +69,19 @@ export default function HomePage() {
         .order('created_at', { ascending: false })
         .limit(20)
 
-      if (error) throw error
+      console.log('Listings data:', data)
+      console.log('Listings error:', error)
+
+      if (error) {
+        console.error('Supabase error:', error)
+        throw error
+      }
+      
       setListings(data || [])
-    } catch (error) {
+      console.log('Total listings loaded:', data?.length || 0)
+    } catch (error: any) {
       console.error('Error fetching listings:', error)
+      toast.error('Error al cargar publicaciones: ' + (error.message || 'Error desconocido'))
     } finally {
       setLoading(false)
     }

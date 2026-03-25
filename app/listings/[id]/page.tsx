@@ -68,6 +68,8 @@ export default function ListingDetailPage() {
   const fetchListing = async () => {
     try {
       setLoading(true)
+      console.log('Fetching listing:', listingId)
+      
       const { data, error } = await supabase
         .from('listings')
         .select(`
@@ -76,9 +78,22 @@ export default function ListingDetailPage() {
           users(id, name, avatar_url, phone, city)
         `)
         .eq('id', listingId)
-        .single()
+        .maybeSingle()
 
-      if (error) throw error
+      console.log('Listing data:', data)
+      console.log('Listing error:', error)
+
+      if (error) {
+        console.error('Supabase error:', error)
+        throw error
+      }
+      
+      if (!data) {
+        console.error('No listing found for ID:', listingId)
+        toast.error('Publicación no encontrada')
+        return
+      }
+      
       setListing(data)
 
       // Fetch other listings from same seller
@@ -96,9 +111,9 @@ export default function ListingDetailPage() {
 
         setOtherListings(others || [])
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error fetching listing:', error)
-      toast.error('Error al cargar la publicación')
+      toast.error('Error al cargar la publicación: ' + (error.message || 'Error desconocido'))
     } finally {
       setLoading(false)
     }

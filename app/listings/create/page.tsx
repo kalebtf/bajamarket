@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { toast } from 'sonner'
-import { ArrowLeft, Upload, X } from 'lucide-react'
+import { ArrowLeft, Upload, X, ShoppingBag } from 'lucide-react'
 import Image from 'next/image'
 import { v4 as uuidv4 } from 'uuid'
 
@@ -56,7 +56,6 @@ export default function CreateListingPage() {
 
     setImages([...images, ...files])
     
-    // Create previews
     files.forEach(file => {
       const reader = new FileReader()
       reader.onloadend = () => {
@@ -83,7 +82,10 @@ export default function CreateListingPage() {
         .from('listing-images')
         .upload(fileName, file)
 
-      if (error) throw error
+      if (error) {
+        console.error('Upload error:', error)
+        throw error
+      }
 
       const { data: { publicUrl } } = supabase.storage
         .from('listing-images')
@@ -91,7 +93,6 @@ export default function CreateListingPage() {
 
       uploadedUrls.push(publicUrl)
 
-      // Insert image record
       await supabase
         .from('listing_images')
         .insert({
@@ -111,7 +112,8 @@ export default function CreateListingPage() {
     try {
       if (!user) throw new Error('Debes iniciar sesión')
 
-      // Create listing
+      console.log('Creating listing...')
+
       const { data: listing, error: listingError } = await supabase
         .from('listings')
         .insert({
@@ -127,17 +129,26 @@ export default function CreateListingPage() {
         .select()
         .single()
 
-      if (listingError) throw listingError
-
-      // Upload images
-      if (images.length > 0) {
-        setUploadingImages(true)
-        await uploadImages(listing.id)
+      if (listingError) {
+        console.error('Listing error:', listingError)
+        throw listingError
       }
 
-      toast.success('Publicación creada exitosamente')
-      router.push(`/listings/${listing.id}`)
+      console.log('Listing created:', listing)
+
+      if (images.length > 0) {
+        setUploadingImages(true)
+        console.log('Uploading images...')
+        await uploadImages(listing.id)
+        console.log('Images uploaded')
+      }
+
+      toast.success('¡Publicación creada exitosamente!')
+      // Redirect to home page instead of listing detail
+      router.push('/')
+      router.refresh()
     } catch (error: any) {
+      console.error('Full error:', error)
       toast.error(error.message || 'Error al crear publicación')
     } finally {
       setLoading(false)
@@ -146,39 +157,40 @@ export default function CreateListingPage() {
   }
 
   if (!user) {
-    return <div className="min-h-screen flex items-center justify-center">
-      <p>{t('common.loading')}</p>
+    return <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <p className="text-gray-600">Cargando...</p>
     </div>
   }
 
   return (
-    <div className="min-h-screen bg-background pb-20">
-      <header className="sticky top-0 z-50 w-full border-b bg-background">
-        <div className="container flex h-16 items-center px-4">
-          <Button variant="ghost" size="icon" onClick={() => router.back()}>
+    <div className="min-h-screen bg-gray-50 pb-20">
+      <header className="sticky top-0 z-50 w-full bg-white border-b shadow-sm">
+        <div className="container flex h-16 items-center px-4 max-w-3xl mx-auto">
+          <Button variant="ghost" size="icon" onClick={() => router.back()} className="mr-2">
             <ArrowLeft className="h-5 w-5" />
           </Button>
-          <h1 className="ml-4 text-lg font-semibold">{t('listing.createListing')}</h1>
+          <h1 className="text-lg font-bold">Crear Publicación</h1>
         </div>
       </header>
 
-      <main className="container max-w-2xl px-4 py-6">
+      <main className="container max-w-3xl px-4 py-6 mx-auto">
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Images */}
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('listing.uploadPhotos')}</CardTitle>
+          <Card className="border-0 shadow-md">
+            <CardHeader className="border-b bg-gray-50">
+              <CardTitle className="text-lg">Fotos</CardTitle>
+              <p className="text-sm text-gray-500 mt-1">Agrega hasta 5 fotos de tu artículo</p>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="pt-6">
               <div className="grid grid-cols-3 gap-4">
                 {imagePreviews.map((preview, index) => (
-                  <div key={index} className="relative aspect-square rounded-lg overflow-hidden border">
+                  <div key={index} className="relative aspect-square rounded-xl overflow-hidden border-2 border-gray-200 shadow-sm">
                     <Image src={preview} alt={`Preview ${index + 1}`} fill className="object-cover" />
                     <Button
                       type="button"
                       variant="destructive"
                       size="icon"
-                      className="absolute top-2 right-2 h-6 w-6"
+                      className="absolute top-2 right-2 h-8 w-8 rounded-full shadow-lg"
                       onClick={() => removeImage(index)}
                     >
                       <X className="h-4 w-4" />
@@ -186,9 +198,9 @@ export default function CreateListingPage() {
                   </div>
                 ))}
                 {images.length < 5 && (
-                  <label className="aspect-square rounded-lg border-2 border-dashed flex flex-col items-center justify-center cursor-pointer hover:bg-muted transition-colors">
-                    <Upload className="h-8 w-8 text-muted-foreground mb-2" />
-                    <span className="text-xs text-muted-foreground">Agregar</span>
+                  <label className="aspect-square rounded-xl border-2 border-dashed border-gray-300 flex flex-col items-center justify-center cursor-pointer hover:bg-gray-50 hover:border-primary transition-all">
+                    <Upload className="h-10 w-10 text-gray-400 mb-2" />
+                    <span className="text-sm text-gray-500 font-medium">Agregar foto</span>
                     <input
                       type="file"
                       accept="image/*"
@@ -203,52 +215,73 @@ export default function CreateListingPage() {
           </Card>
 
           {/* Details */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Detalles</CardTitle>
+          <Card className="border-0 shadow-md">
+            <CardHeader className="border-b bg-gray-50">
+              <CardTitle className="text-lg">Detalles del Artículo</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="pt-6 space-y-5">
               <div className="space-y-2">
-                <Label htmlFor="title">{t('listing.title')}</Label>
+                <Label htmlFor="title" className="text-sm font-semibold">Título *</Label>
                 <Input
                   id="title"
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                   required
-                  placeholder="Ej: iPhone 13 Pro Max"
+                  placeholder="Ej: iPhone 13 Pro Max 256GB"
+                  className="h-11"
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="description">{t('common.description')}</Label>
+                <Label htmlFor="description" className="text-sm font-semibold">Descripción</Label>
                 <Textarea
                   id="description"
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   rows={4}
-                  placeholder="Describe tu artículo..."
+                  placeholder="Describe tu artículo: estado, características, razón de venta..."
+                  className="resize-none"
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="price">{t('common.price')} (MXN)</Label>
-                <Input
-                  id="price"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={formData.price}
-                  onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                  required
-                  placeholder="0.00"
-                />
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="price" className="text-sm font-semibold">Precio (MXN) *</Label>
+                  <Input
+                    id="price"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={formData.price}
+                    onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                    required
+                    placeholder="0.00"
+                    className="h-11"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="condition" className="text-sm font-semibold">Condición *</Label>
+                  <Select value={formData.condition} onValueChange={(value) => setFormData({ ...formData, condition: value })} required>
+                    <SelectTrigger className="h-11">
+                      <SelectValue placeholder="Selecciona" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {CONDITIONS.map((cond) => (
+                        <SelectItem key={cond} value={cond}>
+                          {t(`listing.condition.${cond}`)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="category">{t('common.category')}</Label>
+                <Label htmlFor="category" className="text-sm font-semibold">Categoría *</Label>
                 <Select value={formData.category} onValueChange={(value) => setFormData({ ...formData, category: value })} required>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecciona" />
+                  <SelectTrigger className="h-11">
+                    <SelectValue placeholder="Selecciona una categoría" />
                   </SelectTrigger>
                   <SelectContent>
                     {CATEGORIES.map((cat) => (
@@ -261,26 +294,10 @@ export default function CreateListingPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="condition">{t('common.condition')}</Label>
-                <Select value={formData.condition} onValueChange={(value) => setFormData({ ...formData, condition: value })} required>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecciona" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {CONDITIONS.map((cond) => (
-                      <SelectItem key={cond} value={cond}>
-                        {t(`listing.condition.${cond}`)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="city">{t('common.city')}</Label>
+                <Label htmlFor="city" className="text-sm font-semibold">Ciudad *</Label>
                 <Select value={formData.city} onValueChange={(value) => setFormData({ ...formData, city: value })} required>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecciona" />
+                  <SelectTrigger className="h-11">
+                    <SelectValue placeholder="¿Dónde está ubicado?" />
                   </SelectTrigger>
                   <SelectContent>
                     {CITIES.map((city) => (
@@ -294,8 +311,12 @@ export default function CreateListingPage() {
             </CardContent>
           </Card>
 
-          <Button type="submit" className="w-full" size="lg" disabled={loading || uploadingImages}>
-            {loading ? (uploadingImages ? 'Subiendo imágenes...' : t('common.loading')) : 'Publicar'}
+          <Button 
+            type="submit" 
+            className="w-full h-12 text-base font-semibold shadow-md" 
+            disabled={loading || uploadingImages}
+          >
+            {loading ? (uploadingImages ? 'Subiendo imágenes...' : 'Creando...') : 'Publicar Artículo'}
           </Button>
         </form>
       </main>

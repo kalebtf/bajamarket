@@ -141,7 +141,7 @@ export default function HomePage() {
                     router.push('/')
                     router.refresh()
                   }}
-                  className="text-white border-white/30 hover:bg-white/20 hover:border-white/50 hover:text-white"
+                  className="bg-white text-red-600 border-white hover:bg-red-50 hover:text-red-700 hover:border-white font-semibold"
                 >
                   Cerrar Sesión
                 </Button>

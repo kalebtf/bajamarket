@@ -1,14 +1,14 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, usePathname } from 'next/navigation'
 import { useTranslations } from '@/lib/translations'
 import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Home, Search, Plus, MessageCircle, User, Heart, MapPin } from 'lucide-react'
+import { Home, Search, Plus, MessageCircle, User, MapPin, ShoppingBag } from 'lucide-react'
 import Link from 'next/link'
 import Image from 'next/image'
 
@@ -29,6 +29,7 @@ interface Listing {
 export default function HomePage() {
   const t = useTranslations()
   const router = useRouter()
+  const pathname = usePathname()
   const [user, setUser] = useState<any>(null)
   const [listings, setListings] = useState<Listing[]>([])
   const [loading, setLoading] = useState(true)
@@ -36,7 +37,6 @@ export default function HomePage() {
   const supabase = createClient()
 
   useEffect(() => {
-    // Check auth status
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null)
     })
@@ -80,26 +80,52 @@ export default function HomePage() {
     listing.category.toLowerCase().includes(searchQuery.toLowerCase())
   )
 
+  const NavItem = ({ href, icon: Icon, label, isActive }: any) => (
+    <button
+      onClick={() => router.push(href)}
+      className={`flex flex-col items-center justify-center gap-1 transition-all ${
+        isActive ? 'text-primary' : 'text-gray-500 hover:text-gray-700'
+      }`}
+    >
+      <Icon className={`h-6 w-6 ${isActive ? 'stroke-[2.5]' : 'stroke-2'}`} />
+      <span className={`text-xs ${isActive ? 'font-semibold' : 'font-medium'}`}>{label}</span>
+    </button>
+  )
+
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container flex h-16 items-center justify-between px-4">
-          <Link href="/" className="flex items-center space-x-2">
-            <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-primary text-primary-foreground font-bold text-lg">
-              BM
+      <header className="sticky top-0 z-50 w-full bg-white border-b shadow-sm">
+        <div className="container flex h-16 items-center justify-between px-4 max-w-7xl mx-auto">
+          <Link href="/" className="flex items-center space-x-3">
+            <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-primary/80 shadow-md">
+              <ShoppingBag className="h-6 w-6 text-white" strokeWidth={2.5} />
             </div>
-            <span className="font-bold text-xl hidden sm:inline-block">BajaMarket</span>
+            <div className="hidden sm:block">
+              <span className="font-bold text-xl bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
+                BajaMarket
+              </span>
+              <p className="text-xs text-gray-500 -mt-1">Baja California</p>
+            </div>
           </Link>
           
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
             {user ? (
-              <Button variant="ghost" size="icon" onClick={() => router.push('/profile')}>
-                <User className="h-5 w-5" />
+              <Button 
+                variant="ghost" 
+                size="sm"
+                onClick={() => router.push('/profile')}
+                className="flex items-center gap-2"
+              >
+                <User className="h-4 w-4" />
+                <span className="hidden sm:inline">Perfil</span>
               </Button>
             ) : (
-              <Button onClick={() => router.push('/auth/login')}>
-                {t('auth.login')}
+              <Button 
+                onClick={() => router.push('/auth/login')}
+                className="font-semibold shadow-sm"
+              >
+                Iniciar Sesión
               </Button>
             )}
           </div>
@@ -107,15 +133,15 @@ export default function HomePage() {
       </header>
 
       {/* Main Content */}
-      <main className="container px-4 py-6 pb-24">
+      <main className="container max-w-7xl mx-auto px-4 py-6 pb-24">
         {/* Search Bar */}
-        <div className="mb-6">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+        <div className="mb-8">
+          <div className="relative max-w-2xl mx-auto">
+            <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
             <Input
               type="search"
-              placeholder={t('common.search')}
-              className="pl-10"
+              placeholder="Buscar artículos, categorías..."
+              className="pl-12 pr-4 h-12 text-base rounded-full border-gray-300 shadow-sm focus:shadow-md transition-all"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -124,55 +150,59 @@ export default function HomePage() {
 
         {/* Listings Grid */}
         {loading ? (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {[1, 2, 3, 4].map((i) => (
-              <Card key={i} className="overflow-hidden animate-pulse">
-                <div className="aspect-square bg-muted" />
-                <CardContent className="p-4">
-                  <div className="h-4 bg-muted rounded mb-2" />
-                  <div className="h-6 bg-muted rounded w-20" />
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+              <Card key={i} className="overflow-hidden border-0 shadow-sm animate-pulse">
+                <div className="aspect-square bg-gray-200" />
+                <CardContent className="p-3">
+                  <div className="h-4 bg-gray-200 rounded mb-2" />
+                  <div className="h-6 bg-gray-200 rounded w-20" />
                 </CardContent>
               </Card>
             ))}
           </div>
         ) : filteredListings.length === 0 ? (
-          <div className="text-center py-12">
-            <p className="text-muted-foreground">
+          <div className="text-center py-16">
+            <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gray-100 mb-4">
+              <ShoppingBag className="h-10 w-10 text-gray-400" />
+            </div>
+            <p className="text-gray-600 text-lg font-medium">
               {searchQuery ? 'No se encontraron resultados' : 'No hay publicaciones disponibles'}
+            </p>
+            <p className="text-gray-500 text-sm mt-2">
+              {!user && 'Inicia sesión para crear tu primera publicación'}
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
             {filteredListings.map((listing) => (
               <Card
                 key={listing.id}
-                className="overflow-hidden hover:shadow-lg transition-shadow cursor-pointer"
+                className="marketplace-card group cursor-pointer"
                 onClick={() => router.push(`/listings/${listing.id}`)}
               >
-                <div className="aspect-square relative bg-muted">
+                <div className="marketplace-card-image">
                   {listing.listing_images && listing.listing_images.length > 0 ? (
                     <Image
                       src={listing.listing_images[0].image_url}
                       alt={listing.title}
                       fill
-                      className="object-cover"
+                      className="object-cover group-hover:scale-105 transition-transform duration-200"
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-muted-foreground">
-                      <Image
-                        src="/placeholder.svg"
-                        alt="No image"
-                        width={100}
-                        height={100}
-                        className="opacity-50"
-                      />
+                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-100 to-gray-200">
+                      <ShoppingBag className="h-12 w-12 text-gray-300" />
                     </div>
                   )}
                 </div>
-                <CardContent className="p-4">
-                  <h3 className="font-semibold text-sm line-clamp-2 mb-2">{listing.title}</h3>
-                  <p className="text-lg font-bold text-primary">${listing.price.toLocaleString('es-MX')}</p>
-                  <div className="flex items-center gap-1 text-xs text-muted-foreground mt-2">
+                <CardContent className="p-3">
+                  <h3 className="font-semibold text-sm line-clamp-2 mb-2 text-gray-900 group-hover:text-primary transition-colors">
+                    {listing.title}
+                  </h3>
+                  <p className="text-xl font-bold text-primary mb-2">
+                    ${listing.price.toLocaleString('es-MX')}
+                  </p>
+                  <div className="flex items-center gap-1 text-xs text-gray-500">
                     <MapPin className="h-3 w-3" />
                     <span className="capitalize">{listing.city}</span>
                   </div>
@@ -181,34 +211,60 @@ export default function HomePage() {
             ))}
           </div>
         )}
+
+        {/* Categories Section (optional) */}
+        {!loading && filteredListings.length > 0 && (
+          <div className="mt-12">
+            <h2 className="text-lg font-bold mb-4 text-gray-900">Categorías Populares</h2>
+            <div className="grid grid-cols-4 sm:grid-cols-8 gap-3">
+              {['electronica', 'ropa', 'muebles', 'vehiculos', 'hogar', 'deportes', 'juguetes', 'otros'].map((cat) => (
+                <button
+                  key={cat}
+                  onClick={() => router.push(`/search?category=${cat}`)}
+                  className="flex flex-col items-center gap-2 p-3 rounded-xl hover:bg-gray-100 transition-colors"
+                >
+                  <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                    <span className="text-2xl">
+                      {cat === 'electronica' ? '📱' : 
+                       cat === 'ropa' ? '👕' : 
+                       cat === 'muebles' ? '🛋️' : 
+                       cat === 'vehiculos' ? '🚗' : 
+                       cat === 'hogar' ? '🏠' : 
+                       cat === 'deportes' ? '⚽' : 
+                       cat === 'juguetes' ? '🧸' : '📦'}
+                    </span>
+                  </div>
+                  <span className="text-xs font-medium text-gray-700 capitalize">{t(`listing.categories.${cat}`)}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </main>
 
       {/* Bottom Navigation */}
-      <nav className="fixed bottom-0 left-0 right-0 z-50 bg-background border-t">
-        <div className="container flex items-center justify-around h-16 px-4">
-          <Button variant="ghost" size="sm" className="flex-col h-auto py-2" onClick={() => router.push('/')}>
-            <Home className="h-5 w-5" />
-            <span className="text-xs mt-1">{t('nav.home')}</span>
-          </Button>
-          <Button variant="ghost" size="sm" className="flex-col h-auto py-2" onClick={() => router.push('/search')}>
-            <Search className="h-5 w-5" />
-            <span className="text-xs mt-1">{t('nav.search')}</span>
-          </Button>
-          <Button
-            size="sm"
-            className="flex-col h-auto py-2 -mt-8 rounded-full w-14 h-14 shadow-lg"
+      <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t shadow-lg">
+        <div className="container max-w-7xl mx-auto flex items-center justify-around h-16 px-4">
+          <NavItem href="/" icon={Home} label={t('nav.home')} isActive={pathname === '/'} />
+          <NavItem href="/search" icon={Search} label={t('nav.search')} isActive={pathname === '/search'} />
+          <button
             onClick={() => user ? router.push('/listings/create') : router.push('/auth/login')}
+            className="flex items-center justify-center w-14 h-14 -mt-8 rounded-full bg-gradient-to-br from-primary to-primary/80 shadow-lg hover:shadow-xl transition-all transform hover:scale-105"
           >
-            <Plus className="h-6 w-6" />
-          </Button>
-          <Button variant="ghost" size="sm" className="flex-col h-auto py-2" onClick={() => user ? router.push('/messages') : router.push('/auth/login')}>
-            <MessageCircle className="h-5 w-5" />
-            <span className="text-xs mt-1">{t('nav.messages')}</span>
-          </Button>
-          <Button variant="ghost" size="sm" className="flex-col h-auto py-2" onClick={() => user ? router.push('/profile') : router.push('/auth/login')}>
-            <User className="h-5 w-5" />
-            <span className="text-xs mt-1">{t('nav.profile')}</span>
-          </Button>
+            <Plus className="h-7 w-7 text-white" strokeWidth={3} />
+          </button>
+          <NavItem 
+            href={user ? '/messages' : '/auth/login'} 
+            icon={MessageCircle} 
+            label={t('nav.messages')} 
+            isActive={pathname === '/messages'} 
+          />
+          <NavItem 
+            href={user ? '/profile' : '/auth/login'} 
+            icon={User} 
+            label={t('nav.profile')} 
+            isActive={pathname === '/profile'} 
+          />
         </div>
       </nav>
     </div>

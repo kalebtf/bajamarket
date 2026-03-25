@@ -437,9 +437,6 @@ export default function ListingDetailPage() {
           </div>
         </div>
       )}
-          </div>
-        </div>
-      )}
     </div>
   )
 }

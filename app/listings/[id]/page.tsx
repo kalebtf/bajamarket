@@ -9,8 +9,25 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { toast } from 'sonner'
-import { ArrowLeft, Heart, Share2, MessageCircle, MapPin, Flag, Edit } from 'lucide-react'
+import { ArrowLeft, Heart, Share2, MessageCircle, MapPin, Flag, Edit, Trash2 } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 
@@ -44,6 +61,8 @@ export default function ListingDetailPage() {
   const [otherListings, setOtherListings] = useState<Listing[]>([])
   const [isFavorite, setIsFavorite] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const supabase = createClient()
   const listingId = params?.id as string
 
@@ -226,6 +245,64 @@ export default function ListingDetailPage() {
     }
   }
 
+  const handleStatusChange = async (newStatus: string) => {
+    if (!user || !isOwner) {
+      toast.error('No tienes permiso para cambiar el estado')
+      return
+    }
+
+    try {
+      const { error } = await supabase
+        .from('listings')
+        .update({ status: newStatus })
+        .eq('id', listingId)
+
+      if (error) throw error
+
+      setListing({ ...listing, status: newStatus })
+      toast.success('Estado actualizado')
+    } catch (error: any) {
+      console.error('Error updating status:', error)
+      toast.error('Error al actualizar el estado')
+    }
+  }
+
+  const handleDeleteListing = async () => {
+    if (!user || !isOwner) {
+      toast.error('No tienes permiso para eliminar esta publicación')
+      return
+    }
+
+    setDeleting(true)
+
+    try {
+      // Delete associated images first
+      const { error: imagesError } = await supabase
+        .from('listing_images')
+        .delete()
+        .eq('listing_id', listingId)
+
+      if (imagesError) throw imagesError
+
+      // Delete the listing
+      const { error: listingError } = await supabase
+        .from('listings')
+        .delete()
+        .eq('id', listingId)
+
+      if (listingError) throw listingError
+
+      toast.success('Publicación eliminada')
+      router.push('/profile')
+    } catch (error: any) {
+      console.error('Error deleting listing:', error)
+      toast.error('Error al eliminar la publicación')
+    } finally {
+      setDeleting(false)
+      setShowDeleteDialog(false)
+    }
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -243,6 +320,32 @@ export default function ListingDetailPage() {
   }
 
   const isOwner = user?.id === listing.user_id
+
+  const getStatusBadgeVariant = (status: string) => {
+    switch (status) {
+      case 'disponible':
+        return 'default'
+      case 'apartado':
+        return 'secondary'
+      case 'vendido':
+        return 'destructive'
+      default:
+        return 'outline'
+    }
+  }
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'disponible':
+        return 'bg-green-500'
+      case 'apartado':
+        return 'bg-yellow-500'
+      case 'vendido':
+        return 'bg-red-500'
+      default:
+        return 'bg-gray-500'
+    }
+  }
 
   return (
     <div className="min-h-screen bg-background pb-24">
@@ -310,8 +413,8 @@ export default function ListingDetailPage() {
         {/* Price and Title */}
         <div>
           <div className="flex items-start justify-between mb-2">
-            <h1 className="text-2xl font-bold">{listing.title}</h1>
-            <Badge variant={listing.status === 'disponible' ? 'default' : 'secondary'}>
+            <h1 className="text-2xl font-bold flex-1">{listing.title}</h1>
+            <Badge variant={getStatusBadgeVariant(listing.status)} className="ml-2">
               {t(`listing.status.${listing.status}`)}
             </Badge>
           </div>
@@ -327,6 +430,61 @@ export default function ListingDetailPage() {
             <span>{t(`listing.condition.${listing.condition}`)}</span>
           </div>
         </div>
+
+        {/* Owner Controls - Status Management & Delete */}
+        {isOwner && (
+          <Card className="border-2 border-primary/20 bg-primary/5">
+            <CardHeader>
+              <CardTitle className="text-lg">Administrar publicación</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-gray-700">Estado de la publicación</label>
+                <Select value={listing.status} onValueChange={handleStatusChange}>
+                  <SelectTrigger className="w-full h-11">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="disponible">
+                      <div className="flex items-center gap-2">
+                        <div className={`w-3 h-3 rounded-full ${getStatusColor('disponible')}`} />
+                        <span>Disponible</span>
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="apartado">
+                      <div className="flex items-center gap-2">
+                        <div className={`w-3 h-3 rounded-full ${getStatusColor('apartado')}`} />
+                        <span>Apartado</span>
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="vendido">
+                      <div className="flex items-center gap-2">
+                        <div className={`w-3 h-3 rounded-full ${getStatusColor('vendido')}`} />
+                        <span>Vendido</span>
+                      </div>
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-gray-600">
+                  {listing.status === 'disponible' && '✓ Tu publicación es visible para compradores'}
+                  {listing.status === 'apartado' && '⏳ Tu publicación aparece como reservada'}
+                  {listing.status === 'vendido' && '✓ Tu publicación aparece como vendida'}
+                </p>
+              </div>
+              
+              <div className="pt-2 border-t">
+                <Button
+                  variant="destructive"
+                  className="w-full"
+                  onClick={() => setShowDeleteDialog(true)}
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Eliminar publicación
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Description */}
         {listing.description && (
@@ -437,6 +595,28 @@ export default function ListingDetailPage() {
           </div>
         </div>
       )}
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Eliminar publicación?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta acción no se puede deshacer. La publicación y todas sus imágenes serán eliminadas permanentemente.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteListing}
+              disabled={deleting}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleting ? 'Eliminando...' : 'Eliminar'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

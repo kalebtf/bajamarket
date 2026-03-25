@@ -31,7 +31,7 @@ export default function LoginPage() {
 
       if (error) throw error
 
-      toast.success('¡Bienvenido a Hidalgo BAzar\'s!')
+      toast.success("¡Bienvenido a Hidalgo BAzar's!")
       router.push('/')
       router.refresh()
     } catch (error: any) {

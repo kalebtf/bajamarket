@@ -57,14 +57,13 @@ export default function HomePage() {
       setLoading(true)
       console.log('Fetching listings from Supabase...')
       
-      // FIX: Use explicit foreign key hint to avoid ambiguous relationship error
+      // FIX: Fetch ALL listings (including sold), we'll style them differently
       const { data, error } = await supabase
         .from('listings')
         .select(`
           *,
           listing_images(image_url)
         `)
-        .eq('status', 'disponible')
         .order('created_at', { ascending: false })
         .limit(20)
 
@@ -202,40 +201,63 @@ export default function HomePage() {
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-            {filteredListings.map((listing) => (
-              <Card
-                key={listing.id}
-                className="marketplace-card group cursor-pointer"
-                onClick={() => router.push(`/listings/${listing.id}`)}
-              >
-                <div className="marketplace-card-image">
-                  {listing.listing_images && listing.listing_images.length > 0 ? (
-                    <Image
-                      src={listing.listing_images[0].image_url}
-                      alt={listing.title}
-                      fill
-                      className="object-cover group-hover:scale-105 transition-transform duration-200"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-100 to-gray-200">
-                      <ShoppingBag className="h-12 w-12 text-gray-300" />
-                    </div>
-                  )}
-                </div>
-                <CardContent className="p-3">
-                  <h3 className="font-semibold text-sm line-clamp-2 mb-2 text-gray-900 group-hover:text-primary transition-colors">
-                    {listing.title}
-                  </h3>
-                  <p className="text-xl font-bold text-primary mb-2">
-                    ${listing.price.toLocaleString('es-MX')}
-                  </p>
-                  <div className="flex items-center gap-1 text-xs text-gray-500">
-                    <MapPin className="h-3 w-3" />
-                    <span className="capitalize">{listing.city}</span>
+            {filteredListings.map((listing) => {
+              const isSold = listing.status === 'vendido'
+              const isReserved = listing.status === 'apartado'
+              
+              return (
+                <Card
+                  key={listing.id}
+                  className={`marketplace-card group cursor-pointer ${isSold ? 'opacity-75' : ''}`}
+                  onClick={() => router.push(`/listings/${listing.id}`)}
+                >
+                  <div className="marketplace-card-image relative">
+                    {listing.listing_images && listing.listing_images.length > 0 ? (
+                      <Image
+                        src={listing.listing_images[0].image_url}
+                        alt={listing.title}
+                        fill
+                        className={`object-cover group-hover:scale-105 transition-transform duration-200 ${
+                          isSold ? 'grayscale' : ''
+                        }`}
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-100 to-gray-200">
+                        <ShoppingBag className="h-12 w-12 text-gray-300" />
+                      </div>
+                    )}
+                    
+                    {/* Sold/Reserved Overlay */}
+                    {(isSold || isReserved) && (
+                      <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                        <div className={`
+                          px-4 py-2 rounded-lg font-bold text-white text-lg shadow-lg
+                          ${isSold ? 'bg-red-600' : 'bg-yellow-600'}
+                        `}>
+                          {isSold ? 'VENDIDO' : 'APARTADO'}
+                        </div>
+                      </div>
+                    )}
                   </div>
-                </CardContent>
-              </Card>
-            ))}
+                  <CardContent className="p-3">
+                    <h3 className={`font-semibold text-sm line-clamp-2 mb-2 group-hover:text-primary transition-colors ${
+                      isSold ? 'text-gray-500' : 'text-gray-900'
+                    }`}>
+                      {listing.title}
+                    </h3>
+                    <p className={`text-xl font-bold mb-2 ${
+                      isSold ? 'text-gray-400 line-through' : 'text-primary'
+                    }`}>
+                      ${listing.price.toLocaleString('es-MX')}
+                    </p>
+                    <div className="flex items-center gap-1 text-xs text-gray-500">
+                      <MapPin className="h-3 w-3" />
+                      <span className="capitalize">{listing.city}</span>
+                    </div>
+                  </CardContent>
+                </Card>
+              )
+            })}
           </div>
         )}
 

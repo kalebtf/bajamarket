@@ -18,6 +18,7 @@ interface Message {
   content: string
   created_at: string
   read: boolean
+  listing_id: string
 }
 
 export default function MessagesPage() {
@@ -30,7 +31,7 @@ export default function MessagesPage() {
   const [loading, setLoading] = useState(true)
   const [sending, setSending] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
-  const messagesContainerRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
   const supabase = createClient()
 
   useEffect(() => {
@@ -48,10 +49,13 @@ export default function MessagesPage() {
   useEffect(() => {
     if (selectedConversation && user) {
       fetchMessages(selectedConversation.listing.id, selectedConversation.other_user.id)
+      inputRef.current?.focus()
 
-      // Subscribe to real-time messages for this conversation
+      // REAL-TIME SUBSCRIPTION
+      console.log('Setting up realtime for listing:', selectedConversation.listing.id)
+      
       const channel = supabase
-        .channel(`messages:${selectedConversation.listing.id}`)
+        .channel('messages')
         .on(
           'postgres_changes',
           {
@@ -61,31 +65,50 @@ export default function MessagesPage() {
             filter: `listing_id=eq.${selectedConversation.listing.id}`,
           },
           (payload) => {
+            console.log('Realtime message received:', payload.new)
             const newMsg = payload.new as Message
-            console.log('New message received:', newMsg)
             
-            // Only add if it's for this conversation
+            // Only add if it's part of this conversation
             if (
               (newMsg.sender_id === user.id && newMsg.receiver_id === selectedConversation.other_user.id) ||
               (newMsg.sender_id === selectedConversation.other_user.id && newMsg.receiver_id === user.id)
             ) {
-              setMessages((current) => {
+              setMessages((prev) => {
                 // Avoid duplicates
-                if (current.some(m => m.id === newMsg.id)) {
-                  return current
-                }
-                return [...current, newMsg]
+                if (prev.some(m => m.id === newMsg.id)) return prev
+                return [...prev, newMsg]
               })
               scrollToBottom()
+              
+              // Mark as read if we're the receiver
+              if (newMsg.receiver_id === user.id) {
+                markAsRead(newMsg.id)
+              }
             }
           }
         )
+        .on(
+          'postgres_changes',
+          {
+            event: 'UPDATE',
+            schema: 'public',
+            table: 'messages',
+            filter: `listing_id=eq.${selectedConversation.listing.id}`,
+          },
+          (payload) => {
+            console.log('Message updated:', payload.new)
+            const updatedMsg = payload.new as Message
+            setMessages((prev) =>
+              prev.map((msg) => (msg.id === updatedMsg.id ? updatedMsg : msg))
+            )
+          }
+        )
         .subscribe((status) => {
-          console.log('Realtime subscription status:', status)
+          console.log('Subscription status:', status)
         })
 
       return () => {
-        console.log('Unsubscribing from channel')
+        console.log('Cleaning up subscription')
         supabase.removeChannel(channel)
       }
     }
@@ -95,6 +118,17 @@ export default function MessagesPage() {
     setTimeout(() => {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
     }, 100)
+  }
+
+  const markAsRead = async (messageId: string) => {
+    try {
+      await supabase
+        .from('messages')
+        .update({ read: true })
+        .eq('id', messageId)
+    } catch (error) {
+      console.error('Error marking message as read:', error)
+    }
   }
 
   const fetchConversations = async (userId: string) => {
@@ -165,13 +199,16 @@ export default function MessagesPage() {
       setMessages(data || [])
       scrollToBottom()
 
-      // Mark messages as read
-      await supabase
-        .from('messages')
-        .update({ read: true })
-        .eq('listing_id', listingId)
-        .eq('receiver_id', user.id)
-        .eq('sender_id', otherUserId)
+      // Mark all received messages as read
+      const unreadMessages = data?.filter(m => m.receiver_id === user.id && !m.read)
+      if (unreadMessages && unreadMessages.length > 0) {
+        await supabase
+          .from('messages')
+          .update({ read: true })
+          .eq('listing_id', listingId)
+          .eq('receiver_id', user.id)
+          .eq('sender_id', otherUserId)
+      }
     } catch (error) {
       console.error('Error fetching messages:', error)
     }
@@ -183,9 +220,8 @@ export default function MessagesPage() {
 
     const messageToSend = newMessage.trim()
     const tempId = `temp-${Date.now()}`
-    const inputElement = document.querySelector('input[placeholder=\"Escribe un mensaje...\"]') as HTMLInputElement
     
-    // Optimistic UI update - show message immediately
+    // Optimistic UI
     const optimisticMessage: Message = {
       id: tempId,
       sender_id: user.id,
@@ -193,17 +229,13 @@ export default function MessagesPage() {
       content: messageToSend,
       created_at: new Date().toISOString(),
       read: false,
+      listing_id: selectedConversation.listing.id,
     }
 
     setMessages((prev) => [...prev, optimisticMessage])
     setNewMessage('')
-    scrollToBottom()
     setSending(true)
-
-    // Keep focus on input
-    setTimeout(() => {
-      inputElement?.focus()
-    }, 100)
+    scrollToBottom()
 
     try {
       const { data, error } = await supabase
@@ -219,21 +251,23 @@ export default function MessagesPage() {
 
       if (error) throw error
 
-      // Replace optimistic message with real one
+      // Replace temp with real message
       setMessages((prev) => 
         prev.map((msg) => (msg.id === tempId ? data : msg))
       )
       
-      console.log('Message sent successfully:', data)
+      console.log('Message sent:', data)
     } catch (error: any) {
-      console.error('Error sending message:', error)
-      toast.error(error.message || 'Error al enviar mensaje')
-      // Remove optimistic message on error
+      console.error('Error sending:', error)
+      toast.error('Error al enviar mensaje')
       setMessages((prev) => prev.filter((msg) => msg.id !== tempId))
       setNewMessage(messageToSend)
     } finally {
       setSending(false)
-      inputElement?.focus()
+      // KEEP FOCUS ON INPUT
+      setTimeout(() => {
+        inputRef.current?.focus()
+      }, 50)
     }
   }
 
@@ -267,14 +301,14 @@ export default function MessagesPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="min-h-screen flex items-center justify-center bg-background">
         <p className="text-gray-600">Cargando...</p>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="min-h-screen bg-background flex flex-col">
       {/* Header */}
       <header className="sticky top-0 z-50 w-full bg-white border-b shadow-sm">
         <div className="container flex h-16 items-center px-4 max-w-4xl mx-auto">
@@ -291,10 +325,8 @@ export default function MessagesPage() {
         </div>
       </header>
 
-      {/* Content */}
       <div className="flex-1 container max-w-4xl mx-auto bg-white flex flex-col" style={{ height: 'calc(100vh - 4rem)' }}>
         {!selectedConversation ? (
-          // Conversations List
           <div className="flex-1 overflow-y-auto p-4">
             {conversations.length === 0 ? (
               <div className="text-center py-16">
@@ -334,9 +366,7 @@ export default function MessagesPage() {
             )}
           </div>
         ) : (
-          // Chat View - FIXED LAYOUT WITH REAL-TIME
           <>
-            {/* Listing Info Bar */}
             <div className="border-b p-3 bg-gradient-to-r from-primary/5 to-primary/10 flex items-center gap-3 flex-shrink-0">
               {selectedConversation.listing.listing_images?.[0] && (
                 <div className="w-12 h-12 rounded-lg overflow-hidden border-2 border-white shadow-sm relative flex-shrink-0">
@@ -359,12 +389,7 @@ export default function MessagesPage() {
               </div>
             </div>
 
-            {/* Messages Area */}
-            <div 
-              ref={messagesContainerRef}
-              className="flex-1 overflow-y-auto p-4 bg-gray-50"
-              style={{ minHeight: 0 }}
-            >
+            <div className="flex-1 overflow-y-auto p-4 bg-gray-50" style={{ minHeight: 0 }}>
               <div className="space-y-3">
                 {messages.map((msg) => {
                   const isOwn = msg.sender_id === user.id
@@ -387,9 +412,18 @@ export default function MessagesPage() {
                             {formatTimestamp(msg.created_at)}
                           </p>
                           {isOwn && (
-                            <Check className={`h-3 w-3 ${
-                              isTemp ? 'text-gray-400' : 'text-green-600'
-                            }`} />
+                            <span className="flex items-center ml-1">
+                              {msg.read ? (
+                                <span className="flex items-center text-blue-500" title="Leído">
+                                  <Check className="h-3 w-3" />
+                                  <Check className="h-3 w-3 -ml-1.5" />
+                                </span>
+                              ) : isTemp ? (
+                                <Check className="h-3 w-3 text-gray-400" title="Enviando..." />
+                              ) : (
+                                <Check className="h-3 w-3 text-gray-600" title="Enviado" />
+                              )}
+                            </span>
                           )}
                         </div>
                       </div>
@@ -400,17 +434,16 @@ export default function MessagesPage() {
               </div>
             </div>
 
-            {/* Input Bar - ALWAYS VISIBLE */}
             <div className="border-t bg-white p-4 flex-shrink-0">
               <form onSubmit={handleSendMessage} className="flex gap-2 items-end">
                 <Input
+                  ref={inputRef}
                   value={newMessage}
                   onChange={(e) => setNewMessage(e.target.value)}
                   placeholder="Escribe un mensaje..."
                   className="flex-1 h-11"
                   disabled={sending}
                   autoComplete="off"
-                  autoFocus
                 />
                 <Button
                   type="submit"

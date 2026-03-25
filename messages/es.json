@@ -1,6 +1,7 @@
 {
   "common": {
-    "appName": "BajaMarket",
+    "appName": "Hidalgo BAzar's",
+    "tagline": "Compra y vende en tu comunidad",
     "loading": "Cargando...",
     "save": "Guardar",
     "cancel": "Cancelar",
@@ -40,6 +41,7 @@
     "title": "Título",
     "createListing": "Crear Publicación",
     "editListing": "Editar Publicación",
+    "deleteListing": "Eliminar Publicación",
     "myListings": "Mis Publicaciones",
     "favorites": "Favoritos",
     "status": {

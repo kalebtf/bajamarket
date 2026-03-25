@@ -2,8 +2,8 @@ import './globals.css'
 import { Toaster } from '@/components/ui/sonner'
 
 export const metadata = {
-  title: 'BajaMarket - Marketplace Local de Baja California',
-  description: 'Compra y vende artículos usados en Baja California, México',
+  title: "Hidalgo BAzar's - Compra y vende en tu comunidad",
+  description: 'Marketplace local para comprar y vender artículos usados en tu comunidad',
 }
 
 export default function RootLayout({

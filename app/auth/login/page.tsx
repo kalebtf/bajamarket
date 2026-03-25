@@ -31,7 +31,7 @@ export default function LoginPage() {
 
       if (error) throw error
 
-      toast.success('¡Bienvenido a BajaMarket!')
+      toast.success('¡Bienvenido a Hidalgo BAzar\'s!')
       router.push('/')
       router.refresh()
     } catch (error: any) {
@@ -53,7 +53,7 @@ export default function LoginPage() {
             </div>
           </div>
           <CardTitle className="text-3xl text-center font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
-            BajaMarket
+            Hidalgo BAzar's
           </CardTitle>
           <CardDescription className="text-center text-base">
             Inicia sesión para continuar

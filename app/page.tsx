@@ -104,7 +104,7 @@ export default function HomePage() {
   )
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="sticky top-0 z-50 w-full bg-white border-b shadow-sm">
         <div className="container flex h-16 items-center justify-between px-4 max-w-7xl mx-auto">
@@ -112,11 +112,11 @@ export default function HomePage() {
             <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-primary/80 shadow-md">
               <ShoppingBag className="h-6 w-6 text-white" strokeWidth={2.5} />
             </div>
-            <div className="hidden sm:block">
+            <div className="block">
               <span className="font-bold text-xl bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
-                BajaMarket
+                Hidalgo BAzar's
               </span>
-              <p className="text-xs text-gray-500 -mt-1">Baja California</p>
+              <p className="text-xs text-gray-500 -mt-1">Compra y vende en tu comunidad</p>
             </div>
           </Link>
           

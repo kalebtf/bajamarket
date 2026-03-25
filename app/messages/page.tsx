@@ -183,6 +183,7 @@ export default function MessagesPage() {
 
     const messageToSend = newMessage.trim()
     const tempId = `temp-${Date.now()}`
+    const inputElement = document.querySelector('input[placeholder=\"Escribe un mensaje...\"]') as HTMLInputElement
     
     // Optimistic UI update - show message immediately
     const optimisticMessage: Message = {
@@ -198,6 +199,11 @@ export default function MessagesPage() {
     setNewMessage('')
     scrollToBottom()
     setSending(true)
+
+    // Keep focus on input
+    setTimeout(() => {
+      inputElement?.focus()
+    }, 100)
 
     try {
       const { data, error } = await supabase
@@ -227,6 +233,7 @@ export default function MessagesPage() {
       setNewMessage(messageToSend)
     } finally {
       setSending(false)
+      inputElement?.focus()
     }
   }
 

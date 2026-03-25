@@ -189,11 +189,15 @@ export default function ListingDetailPage() {
   }
 
   const handleContactSeller = () => {
-    if (!listing?.users) return
+    if (!listing?.users?.phone) {
+      toast.error('El vendedor no tiene número de teléfono registrado')
+      return
+    }
     
-    const phone = listing.users.phone || ''
-    const message = `Hola! Me interesa tu publicación: ${listing.title} - $${listing.price}`
-    const whatsappUrl = `https://wa.me/${phone.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`
+    const phone = listing.users.phone.replace(/\\D/g, '') // Remove non-digits
+    const message = `Hola, me interesa tu publicación: ${listing.title}`
+    const whatsappUrl = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
+    console.log('Opening WhatsApp:', whatsappUrl) // Debug
     window.open(whatsappUrl, '_blank')
   }
 
@@ -402,10 +406,10 @@ export default function ListingDetailPage() {
               <MessageCircle className="mr-2 h-5 w-5" />
               Enviar Mensaje
             </Button>
-            {listing.users.phone ? (
+            {listing.users.phone && listing.users.phone.trim() !== '' ? (
               <Button
                 size="lg"
-                className="flex-1"
+                className="flex-1 bg-green-600 hover:bg-green-700"
                 onClick={handleContactSeller}
               >
                 <svg className="mr-2 h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
@@ -417,7 +421,7 @@ export default function ListingDetailPage() {
               <div className="flex-1 relative group">
                 <Button
                   size="lg"
-                  className="w-full opacity-50 cursor-not-allowed"
+                  className="w-full opacity-50 cursor-not-allowed bg-gray-400"
                   disabled
                 >
                   <svg className="mr-2 h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
@@ -426,10 +430,13 @@ export default function ListingDetailPage() {
                   WhatsApp
                 </Button>
                 <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 bg-gray-900 text-white text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
-                  El vendedor no tiene número registrado
+                  El vendedor no tiene n\u00famero registrado
                 </div>
               </div>
             )}
+          </div>
+        </div>
+      )}
           </div>
         </div>
       )}

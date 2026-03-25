@@ -2,34 +2,14 @@
 
 import { useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { useTranslations } from '@/lib/translations'
 import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Input } from '@/components/ui/input'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { ArrowLeft, Send, MessageCircle } from 'lucide-react'
 import { toast } from 'sonner'
-import { formatDistanceToNow } from 'date-fns'
-import { es } from 'date-fns/locale'
-
-interface Conversation {
-  id: string
-  listing: {
-    id: string
-    title: string
-  }
-  other_user: {
-    id: string
-    name: string
-    avatar_url: string
-  }
-  last_message: {
-    content: string
-    created_at: string
-  }
-}
+import Image from 'next/image'
 
 interface Message {
   id: string
@@ -41,10 +21,9 @@ interface Message {
 }
 
 export default function MessagesPage() {
-  const t = useTranslations()
   const router = useRouter()
   const [user, setUser] = useState<any>(null)
-  const [conversations, setConversations] = useState<Conversation[]>([])
+  const [conversations, setConversations] = useState<any[]>([])
   const [selectedConversation, setSelectedConversation] = useState<any>(null)
   const [messages, setMessages] = useState<Message[]>([])
   const [newMessage, setNewMessage] = useState('')
@@ -68,7 +47,8 @@ export default function MessagesPage() {
   useEffect(() => {
     if (selectedConversation && user) {
       fetchMessages(selectedConversation.listing.id, selectedConversation.other_user.id)
-      
+      scrollToBottom()
+
       // Subscribe to new messages
       const channel = supabase
         .channel('messages')
@@ -82,13 +62,12 @@ export default function MessagesPage() {
           },
           (payload) => {
             const newMsg = payload.new as Message
-            // Only add if it's for this conversation
             if (
               (newMsg.sender_id === user.id && newMsg.receiver_id === selectedConversation.other_user.id) ||
               (newMsg.sender_id === selectedConversation.other_user.id && newMsg.receiver_id === user.id)
             ) {
               setMessages((current) => [...current, newMsg])
-              scrollToBottom()
+              setTimeout(scrollToBottom, 100)
             }
           }
         )
@@ -122,18 +101,16 @@ export default function MessagesPage() {
         return
       }
 
-      // Group by conversation (listing + other user)
       const grouped = new Map()
-      
+
       for (const msg of messagesData) {
         const otherUserId = msg.sender_id === userId ? msg.receiver_id : msg.sender_id
         const key = `${msg.listing_id}_${otherUserId}`
-        
+
         if (!grouped.has(key)) {
-          // Fetch listing and user data
           const { data: listingData } = await supabase
             .from('listings')
-            .select('id, title')
+            .select('id, title, listing_images(image_url)')
             .eq('id', msg.listing_id)
             .single()
 
@@ -177,7 +154,6 @@ export default function MessagesPage() {
       if (error) throw error
       setMessages(data || [])
 
-      // Mark messages as read
       await supabase
         .from('messages')
         .update({ read: true })
@@ -194,48 +170,72 @@ export default function MessagesPage() {
     if (!newMessage.trim() || !selectedConversation || sending) return
 
     setSending(true)
+    const messageToSend = newMessage.trim()
+    setNewMessage('')
+
     try {
       const { error } = await supabase.from('messages').insert({
         listing_id: selectedConversation.listing.id,
         sender_id: user.id,
         receiver_id: selectedConversation.other_user.id,
-        content: newMessage.trim(),
+        content: messageToSend,
       })
 
       if (error) throw error
-      setNewMessage('')
     } catch (error: any) {
       toast.error(error.message || 'Error al enviar mensaje')
+      setNewMessage(messageToSend)
     } finally {
       setSending(false)
     }
   }
 
+  const formatTime = (dateString: string) => {
+    const date = new Date(dateString)
+    const now = new Date()
+    const diffMs = now.getTime() - date.getTime()
+    const diffMins = Math.floor(diffMs / 60000)
+    const diffHours = Math.floor(diffMins / 60)
+    const diffDays = Math.floor(diffHours / 24)
+
+    if (diffMins < 1) return 'ahora'
+    if (diffMins < 60) return `hace ${diffMins}m`
+    if (diffHours < 24) return `hace ${diffHours}h`
+    if (diffDays < 7) return `hace ${diffDays}d`
+    return date.toLocaleDateString('es-MX')
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <p className="text-gray-600">{t('common.loading')}</p>
+        <p className="text-gray-600">Cargando...</p>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 flex flex-col">
+      {/* Header */}
       <header className="sticky top-0 z-50 w-full bg-white border-b shadow-sm">
         <div className="container flex h-16 items-center px-4 max-w-4xl mx-auto">
-          <Button variant="ghost" size="icon" onClick={() => selectedConversation ? setSelectedConversation(null) : router.back()}>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => (selectedConversation ? setSelectedConversation(null) : router.back())}
+          >
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <h1 className="ml-4 text-lg font-semibold">
-            {selectedConversation ? selectedConversation.other_user.name : t('nav.messages')}
+            {selectedConversation ? selectedConversation.other_user.name : 'Mensajes'}
           </h1>
         </div>
       </header>
 
-      <div className="container max-w-4xl mx-auto h-[calc(100vh-4rem)] bg-white">
+      {/* Content */}
+      <div className="flex-1 container max-w-4xl mx-auto bg-white flex flex-col" style={{ height: 'calc(100vh - 4rem)' }}>
         {!selectedConversation ? (
           // Conversations List
-          <div className="p-4">
+          <div className="flex-1 overflow-y-auto p-4">
             {conversations.length === 0 ? (
               <div className="text-center py-16">
                 <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gray-100 mb-4">
@@ -261,12 +261,7 @@ export default function MessagesPage() {
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between mb-1">
                             <p className="font-semibold text-gray-900">{conv.other_user.name}</p>
-                            <span className="text-xs text-gray-500">
-                              {formatDistanceToNow(new Date(conv.last_message.created_at), { 
-                                addSuffix: true, 
-                                locale: es 
-                              })}
-                            </span>
+                            <span className="text-xs text-gray-500">{formatTime(conv.last_message.created_at)}</span>
                           </div>
                           <p className="text-sm text-primary font-medium truncate mb-1">{conv.listing.title}</p>
                           <p className="text-sm text-gray-500 truncate">{conv.last_message.content}</p>
@@ -279,41 +274,50 @@ export default function MessagesPage() {
             )}
           </div>
         ) : (
-          // Chat View
-          <div className="flex flex-col h-full">
-            {/* Listing Info */}
-            <div className="border-b p-3 bg-gray-50">
-              <p className="text-sm text-gray-600">Conversación sobre:</p>
-              <p className="font-semibold text-primary cursor-pointer hover:underline" onClick={() => router.push(`/listings/${selectedConversation.listing.id}`)}>
-                {selectedConversation.listing.title}
-              </p>
+          // Chat View - FIXED LAYOUT
+          <>
+            {/* Listing Info Bar */}
+            <div className="border-b p-3 bg-gradient-to-r from-primary/5 to-primary/10 flex items-center gap-3">
+              {selectedConversation.listing.listing_images?.[0] && (
+                <div className="w-12 h-12 rounded-lg overflow-hidden border-2 border-white shadow-sm relative">
+                  <Image
+                    src={selectedConversation.listing.listing_images[0].image_url}
+                    alt={selectedConversation.listing.title}
+                    fill
+                    className="object-cover"
+                  />
+                </div>
+              )}
+              <div className="flex-1 min-w-0">
+                <p className="text-xs text-gray-600 font-medium">Conversación sobre:</p>
+                <p
+                  className="font-semibold text-primary cursor-pointer hover:underline truncate"
+                  onClick={() => router.push(`/listings/${selectedConversation.listing.id}`)}
+                >
+                  {selectedConversation.listing.title}
+                </p>
+              </div>
             </div>
 
-            {/* Messages */}
-            <ScrollArea className="flex-1 p-4">
-              <div className="space-y-4">
+            {/* Messages Area */}
+            <div className="flex-1 overflow-y-auto p-4 bg-gray-50">
+              <div className="space-y-3">
                 {messages.map((msg) => {
                   const isOwn = msg.sender_id === user.id
                   return (
-                    <div
-                      key={msg.id}
-                      className={`flex ${isOwn ? 'justify-end' : 'justify-start'}`}
-                    >
-                      <div className={`max-w-[70%] ${isOwn ? 'order-2' : 'order-1'}`}>
+                    <div key={msg.id} className={`flex ${isOwn ? 'justify-end' : 'justify-start'}`}>
+                      <div className={`max-w-[75%]`}>
                         <div
-                          className={`rounded-2xl px-4 py-2 ${
+                          className={`rounded-2xl px-4 py-2 shadow-sm ${
                             isOwn
-                              ? 'bg-primary text-white rounded-br-none'
-                              : 'bg-gray-100 text-gray-900 rounded-bl-none'
+                              ? 'bg-primary text-white rounded-br-sm'
+                              : 'bg-white text-gray-900 border border-gray-200 rounded-bl-sm'
                           }`}
                         >
-                          <p className="text-sm">{msg.content}</p>
+                          <p className="text-sm leading-relaxed">{msg.content}</p>
                         </div>
-                        <p className={`text-xs text-gray-500 mt-1 ${isOwn ? 'text-right' : 'text-left'}`}>
-                          {formatDistanceToNow(new Date(msg.created_at), { 
-                            addSuffix: true, 
-                            locale: es 
-                          })}
+                        <p className={`text-xs text-gray-500 mt-1 px-2 ${isOwn ? 'text-right' : 'text-left'}`}>
+                          {formatTime(msg.created_at)}
                         </p>
                       </div>
                     </div>
@@ -321,24 +325,30 @@ export default function MessagesPage() {
                 })}
                 <div ref={messagesEndRef} />
               </div>
-            </ScrollArea>
+            </div>
 
-            {/* Input */}
-            <form onSubmit={handleSendMessage} className="border-t p-4 bg-white">
-              <div className="flex gap-2">
+            {/* Input Bar - ALWAYS VISIBLE */}
+            <div className="border-t bg-white p-4">
+              <form onSubmit={handleSendMessage} className="flex gap-2 items-end">
                 <Input
                   value={newMessage}
                   onChange={(e) => setNewMessage(e.target.value)}
                   placeholder="Escribe un mensaje..."
-                  className="flex-1 h-11"
+                  className="flex-1 h-11 resize-none"
                   disabled={sending}
+                  autoComplete="off"
                 />
-                <Button type="submit" size="icon" className="h-11 w-11" disabled={!newMessage.trim() || sending}>
+                <Button
+                  type="submit"
+                  size="icon"
+                  className="h-11 w-11 shrink-0"
+                  disabled={!newMessage.trim() || sending}
+                >
                   <Send className="h-5 w-5" />
                 </Button>
-              </div>
-            </form>
-          </div>
+              </form>
+            </div>
+          </>
         )}
       </div>
     </div>

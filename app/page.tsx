@@ -122,15 +122,31 @@ export default function HomePage() {
           
           <div className="flex items-center gap-3">
             {user ? (
-              <Button 
-                variant="ghost" 
-                size="sm"
-                onClick={() => router.push('/profile')}
-                className="flex items-center gap-2"
-              >
-                <User className="h-4 w-4" />
-                <span className="hidden sm:inline">Perfil</span>
-              </Button>
+              <>
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  onClick={() => router.push('/profile')}
+                  className="flex items-center gap-2"
+                >
+                  <User className="h-4 w-4" />
+                  <span className="hidden sm:inline">Perfil</span>
+                </Button>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={async () => {
+                    await supabase.auth.signOut()
+                    setUser(null)
+                    toast.success('Sesión cerrada')
+                    router.push('/')
+                    router.refresh()
+                  }}
+                  className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                >
+                  Cerrar Sesión
+                </Button>
+              </>
             ) : (
               <Button 
                 onClick={() => router.push('/auth/login')}

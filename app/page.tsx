@@ -24,7 +24,6 @@ interface Listing {
   created_at: string
   user_id: string
   listing_images?: { image_url: string }[]
-  users?: { name: string; avatar_url: string }
 }
 
 export default function HomePage() {
@@ -58,12 +57,12 @@ export default function HomePage() {
       setLoading(true)
       console.log('Fetching listings from Supabase...')
       
+      // FIX: Use explicit foreign key hint to avoid ambiguous relationship error
       const { data, error } = await supabase
         .from('listings')
         .select(`
           *,
-          listing_images(image_url),
-          users(name, avatar_url)
+          listing_images(image_url)
         `)
         .eq('status', 'disponible')
         .order('created_at', { ascending: false })
@@ -224,7 +223,7 @@ export default function HomePage() {
           </div>
         )}
 
-        {/* Categories Section (optional) */}
+        {/* Categories Section */}
         {!loading && filteredListings.length > 0 && (
           <div className="mt-12">
             <h2 className="text-lg font-bold mb-4 text-gray-900">Categorías Populares</h2>

@@ -70,12 +70,12 @@ export default function ListingDetailPage() {
       setLoading(true)
       console.log('Fetching listing:', listingId)
       
+      // FIX: Removed users join to avoid ambiguous relationship error
       const { data, error } = await supabase
         .from('listings')
         .select(`
           *,
-          listing_images(image_url),
-          users(id, name, avatar_url, phone, city)
+          listing_images(image_url)
         `)
         .eq('id', listingId)
         .maybeSingle()
@@ -92,6 +92,19 @@ export default function ListingDetailPage() {
         console.error('No listing found for ID:', listingId)
         toast.error('Publicación no encontrada')
         return
+      }
+      
+      // Fetch user data separately to avoid ambiguous relationship
+      if (data.user_id) {
+        const { data: userData, error: userError } = await supabase
+          .from('users')
+          .select('id, name, avatar_url, phone, city')
+          .eq('id', data.user_id)
+          .single()
+        
+        if (!userError && userData) {
+          data.users = userData
+        }
       }
       
       setListing(data)

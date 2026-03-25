@@ -371,15 +371,16 @@ export default function ListingDetailPage() {
         </div>
       </header>
 
-      {/* Images Carousel */}
+      {/* Images Carousel - Enhanced with rounded corners */}
       {listing.listing_images && listing.listing_images.length > 0 ? (
-        <div className="relative aspect-square md:aspect-video max-w-2xl mx-auto">
+        <div className="relative aspect-square md:aspect-video max-w-2xl mx-auto overflow-hidden rounded-2xl shadow-lg bg-gray-100">
           {listing.listing_images.length === 1 ? (
             <Image
               src={listing.listing_images[0].image_url}
               alt={listing.title}
               fill
               className="object-cover"
+              priority
             />
           ) : (
             <Carousel className="w-full h-full">
@@ -392,18 +393,29 @@ export default function ListingDetailPage() {
                         alt={`${listing.title} - ${index + 1}`}
                         fill
                         className="object-cover"
+                        priority={index === 0}
                       />
                     </div>
                   </CarouselItem>
                 ))}
               </CarouselContent>
-              <CarouselPrevious className="left-4" />
-              <CarouselNext className="right-4" />
+              <CarouselPrevious className="left-4 bg-white/90 hover:bg-white shadow-lg" />
+              <CarouselNext className="right-4 bg-white/90 hover:bg-white shadow-lg" />
+              
+              {/* Carousel Dots Indicator */}
+              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">
+                {listing.listing_images.map((_, index) => (
+                  <div
+                    key={index}
+                    className="w-2 h-2 rounded-full bg-white/60 shadow-md"
+                  />
+                ))}
+              </div>
             </Carousel>
           )}
         </div>
       ) : (
-        <div className="aspect-square md:aspect-video max-w-2xl mx-auto bg-muted flex items-center justify-center">
+        <div className="aspect-square md:aspect-video max-w-2xl mx-auto bg-muted flex items-center justify-center rounded-2xl">
           <p className="text-muted-foreground">Sin imágenes</p>
         </div>
       )}

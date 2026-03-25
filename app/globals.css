@@ -4,26 +4,27 @@
 
 @layer base {
   :root {
-    --background: 240 242 245;
+    /* Facebook Marketplace Color Scheme */
+    --background: 240 242 245; /* #f0f2f5 Facebook gray */
     --foreground: 222.2 84% 4.9%;
     --card: 0 0% 100%;
     --card-foreground: 222.2 84% 4.9%;
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
-    --primary: 191 91% 40%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 221 83% 53%; /* #1877F2 Facebook blue */
+    --primary-foreground: 0 0% 100%;
     --secondary: 210 40% 96.1%;
     --secondary-foreground: 222.2 47.4% 11.2%;
     --muted: 210 40% 96.1%;
     --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 191 91% 95%;
-    --accent-foreground: 191 91% 40%;
+    --accent: 221 83% 96%;
+    --accent-foreground: 221 83% 53%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
-    --ring: 191 91% 40%;
-    --radius: 0.5rem;
+    --ring: 221 83% 53%;
+    --radius: 0.75rem;
   }
 }
 
@@ -38,35 +39,55 @@
 }
 
 @layer components {
+  /* Enhanced Marketplace Card with Facebook-style aesthetics */
   .marketplace-card {
-    @apply bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden transition-all duration-200 hover:shadow-md hover:border-primary/30;
+    @apply bg-white rounded-xl shadow-sm border-0 overflow-hidden transition-all duration-200 hover:shadow-lg hover:scale-[1.02];
   }
   
   .marketplace-card-image {
     @apply aspect-square bg-gray-100 relative overflow-hidden;
   }
   
+  /* Price styling - bold blue */
   .price-tag {
     @apply text-2xl font-bold text-primary;
   }
   
+  /* Status badges */
   .badge-status {
     @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold;
   }
   
+  /* Navigation items */
   .nav-item {
-    @apply flex flex-col items-center justify-center gap-1 text-gray-600 transition-colors;
+    @apply flex flex-col items-center justify-center gap-1 text-gray-600 transition-all duration-200 hover:text-primary;
   }
   
   .nav-item-active {
-    @apply text-primary;
+    @apply text-primary font-semibold;
   }
   
+  /* Enhanced buttons with Facebook blue */
   .btn-primary {
-    @apply bg-primary text-white hover:bg-primary/90 font-semibold rounded-lg px-6 py-2.5 transition-all shadow-sm hover:shadow;
+    @apply bg-primary text-white hover:bg-primary/90 active:scale-95 font-semibold rounded-lg px-6 py-2.5 transition-all duration-200 shadow-sm hover:shadow-md;
   }
   
+  .btn-secondary {
+    @apply bg-white text-primary border-2 border-primary hover:bg-primary/5 active:scale-95 font-semibold rounded-lg px-6 py-2.5 transition-all duration-200;
+  }
+  
+  /* Input fields */
   .input-field {
-    @apply w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all;
+    @apply w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all duration-200;
+  }
+  
+  /* Floating heart icon on cards */
+  .favorite-icon {
+    @apply absolute top-2 right-2 z-10 bg-white/90 backdrop-blur-sm rounded-full p-2 shadow-md transition-all duration-200 hover:scale-110 hover:bg-white;
+  }
+  
+  /* Image hover effect */
+  .hover-scale-image {
+    @apply transition-transform duration-300 ease-out group-hover:scale-105;
   }
 }

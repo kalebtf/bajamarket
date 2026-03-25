@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { toast } from 'sonner'
-import { Home, Search, Plus, MessageCircle, User, MapPin, ShoppingBag } from 'lucide-react'
+import { Home, Search, Plus, MessageCircle, User, MapPin, ShoppingBag, Heart } from 'lucide-react'
 import Link from 'next/link'
 import Image from 'next/image'
 
@@ -104,18 +104,18 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="sticky top-0 z-50 w-full bg-white border-b shadow-sm">
+      {/* Header - Facebook Style Dark Blue */}
+      <header className="sticky top-0 z-50 w-full bg-gradient-to-r from-[#1565C0] to-[#1976D2] shadow-md">
         <div className="container flex h-16 items-center justify-between px-4 max-w-7xl mx-auto">
-          <Link href="/" className="flex items-center space-x-3">
-            <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-primary/80 shadow-md">
+          <Link href="/" className="flex items-center space-x-3 group">
+            <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-white/20 shadow-lg group-hover:bg-white/30 transition-all">
               <ShoppingBag className="h-6 w-6 text-white" strokeWidth={2.5} />
             </div>
             <div className="block">
-              <span className="font-bold text-xl bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
+              <span className="font-bold text-xl text-white drop-shadow-sm">
                 Hidalgo BAzar's
               </span>
-              <p className="text-xs text-gray-500 -mt-1">Compra y vende en tu comunidad</p>
+              <p className="text-xs text-white/80 -mt-1">Compra y vende en tu comunidad</p>
             </div>
           </Link>
           
@@ -126,7 +126,7 @@ export default function HomePage() {
                   variant="ghost" 
                   size="sm"
                   onClick={() => router.push('/profile')}
-                  className="flex items-center gap-2"
+                  className="flex items-center gap-2 text-white hover:bg-white/20 hover:text-white"
                 >
                   <User className="h-4 w-4" />
                   <span className="hidden sm:inline">Perfil</span>
@@ -141,7 +141,7 @@ export default function HomePage() {
                     router.push('/')
                     router.refresh()
                   }}
-                  className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                  className="text-white border-white/30 hover:bg-white/20 hover:border-white/50 hover:text-white"
                 >
                   Cerrar Sesión
                 </Button>
@@ -149,7 +149,7 @@ export default function HomePage() {
             ) : (
               <Button 
                 onClick={() => router.push('/auth/login')}
-                className="font-semibold shadow-sm"
+                className="font-semibold shadow-lg bg-white text-primary hover:bg-white/90 hover:scale-105 transition-all"
               >
                 Iniciar Sesión
               </Button>
@@ -208,18 +208,21 @@ export default function HomePage() {
               return (
                 <Card
                   key={listing.id}
-                  className={`marketplace-card group cursor-pointer ${isSold ? 'opacity-75' : ''}`}
-                  onClick={() => router.push(`/listings/${listing.id}`)}
+                  className={`marketplace-card group cursor-pointer relative ${isSold ? 'opacity-75' : ''}`}
                 >
-                  <div className="marketplace-card-image relative">
+                  <div 
+                    className="marketplace-card-image relative"
+                    onClick={() => router.push(`/listings/${listing.id}`)}
+                  >
                     {listing.listing_images && listing.listing_images.length > 0 ? (
                       <Image
                         src={listing.listing_images[0].image_url}
                         alt={listing.title}
                         fill
-                        className={`object-cover group-hover:scale-105 transition-transform duration-200 ${
+                        className={`object-cover hover-scale-image ${
                           isSold ? 'grayscale' : ''
                         }`}
+                        sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-100 to-gray-200">
@@ -227,11 +230,25 @@ export default function HomePage() {
                       </div>
                     )}
                     
+                    {/* Favorite Heart Icon */}
+                    {!isSold && !isReserved && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          // Toggle favorite functionality
+                        }}
+                        className="favorite-icon"
+                        aria-label="Add to favorites"
+                      >
+                        <Heart className="h-4 w-4 text-gray-600 hover:text-red-500 hover:fill-red-500 transition-colors" />
+                      </button>
+                    )}
+                    
                     {/* Sold/Reserved Overlay */}
                     {(isSold || isReserved) && (
-                      <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                      <div className="absolute inset-0 bg-black/50 flex items-center justify-center backdrop-blur-[1px]">
                         <div className={`
-                          px-4 py-2 rounded-lg font-bold text-white text-lg shadow-lg
+                          px-5 py-2.5 rounded-xl font-bold text-white text-base shadow-2xl border-2 border-white/20
                           ${isSold ? 'bg-red-600' : 'bg-yellow-600'}
                         `}>
                           {isSold ? 'VENDIDO' : 'APARTADO'}
@@ -239,8 +256,11 @@ export default function HomePage() {
                       </div>
                     )}
                   </div>
-                  <CardContent className="p-3">
-                    <h3 className={`font-semibold text-sm line-clamp-2 mb-2 group-hover:text-primary transition-colors ${
+                  <CardContent 
+                    className="p-3.5"
+                    onClick={() => router.push(`/listings/${listing.id}`)}
+                  >
+                    <h3 className={`font-semibold text-sm line-clamp-2 mb-2 group-hover:text-primary transition-colors duration-200 ${
                       isSold ? 'text-gray-500' : 'text-gray-900'
                     }`}>
                       {listing.title}

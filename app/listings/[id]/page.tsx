@@ -1,0 +1,357 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { useRouter, useParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { createClient } from '@/lib/supabase/client'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel'
+import { toast } from 'sonner'
+import { ArrowLeft, Heart, Share2, MessageCircle, MapPin, Flag, Edit } from 'lucide-react'
+import Image from 'next/image'
+import Link from 'next/link'
+
+interface Listing {
+  id: string
+  title: string
+  description: string
+  price: number
+  category: string
+  city: string
+  status: string
+  condition: string
+  created_at: string
+  user_id: string
+  listing_images: { image_url: string }[]
+  users: {
+    id: string
+    name: string
+    avatar_url: string
+    phone: string
+    city: string
+  }
+}
+
+export default function ListingDetailPage() {
+  const t = useTranslations()
+  const router = useRouter()
+  const params = useParams()
+  const [user, setUser] = useState<any>(null)
+  const [listing, setListing] = useState<Listing | null>(null)
+  const [otherListings, setOtherListings] = useState<Listing[]>([])
+  const [isFavorite, setIsFavorite] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const supabase = createClient()
+  const listingId = params?.id as string
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null)
+    })
+  }, [])
+
+  useEffect(() => {
+    if (listingId) {
+      fetchListing()
+    }
+  }, [listingId])
+
+  useEffect(() => {
+    if (user && listingId) {
+      checkFavorite()
+    }
+  }, [user, listingId])
+
+  const fetchListing = async () => {
+    try {
+      setLoading(true)
+      const { data, error } = await supabase
+        .from('listings')
+        .select(`
+          *,
+          listing_images(image_url),
+          users(id, name, avatar_url, phone, city)
+        `)
+        .eq('id', listingId)
+        .single()
+
+      if (error) throw error
+      setListing(data)
+
+      // Fetch other listings from same seller
+      if (data.user_id) {
+        const { data: others } = await supabase
+          .from('listings')
+          .select(`
+            *,
+            listing_images(image_url)
+          `)
+          .eq('user_id', data.user_id)
+          .eq('status', 'disponible')
+          .neq('id', listingId)
+          .limit(4)
+
+        setOtherListings(others || [])
+      }
+    } catch (error) {
+      console.error('Error fetching listing:', error)
+      toast.error('Error al cargar la publicación')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const checkFavorite = async () => {
+    try {
+      const { data } = await supabase
+        .from('favorites')
+        .select('*')
+        .eq('user_id', user.id)
+        .eq('listing_id', listingId)
+        .single()
+
+      setIsFavorite(!!data)
+    } catch (error) {
+      // Not a favorite
+    }
+  }
+
+  const toggleFavorite = async () => {
+    if (!user) {
+      router.push('/auth/login')
+      return
+    }
+
+    try {
+      if (isFavorite) {
+        await supabase
+          .from('favorites')
+          .delete()
+          .eq('user_id', user.id)
+          .eq('listing_id', listingId)
+        setIsFavorite(false)
+        toast.success('Eliminado de favoritos')
+      } else {
+        await supabase
+          .from('favorites')
+          .insert({ user_id: user.id, listing_id: listingId })
+        setIsFavorite(true)
+        toast.success('Agregado a favoritos')
+      }
+    } catch (error: any) {
+      toast.error(error.message)
+    }
+  }
+
+  const handleShare = async () => {
+    const url = window.location.href
+    if (navigator.share) {
+      await navigator.share({
+        title: listing?.title,
+        text: listing?.description,
+        url,
+      })
+    } else {
+      await navigator.clipboard.writeText(url)
+      toast.success('Enlace copiado al portapapeles')
+    }
+  }
+
+  const handleContactSeller = () => {
+    if (!listing?.users) return
+    
+    const phone = listing.users.phone || ''
+    const message = `Hola! Me interesa tu publicación: ${listing.title} - $${listing.price}`
+    const whatsappUrl = `https://wa.me/${phone.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`
+    window.open(whatsappUrl, '_blank')
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <p>{t('common.loading')}</p>
+      </div>
+    )
+  }
+
+  if (!listing) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <p>Publicación no encontrada</p>
+      </div>
+    )
+  }
+
+  const isOwner = user?.id === listing.user_id
+
+  return (
+    <div className="min-h-screen bg-background pb-24">
+      {/* Header */}
+      <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur">
+        <div className="container flex h-16 items-center justify-between px-4">
+          <Button variant="ghost" size="icon" onClick={() => router.back()}>
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="icon" onClick={toggleFavorite}>
+              <Heart className={`h-5 w-5 ${isFavorite ? 'fill-red-500 text-red-500' : ''}`} />
+            </Button>
+            <Button variant="ghost" size="icon" onClick={handleShare}>
+              <Share2 className="h-5 w-5" />
+            </Button>
+            {isOwner && (
+              <Button variant="ghost" size="icon" onClick={() => router.push(`/listings/${listingId}/edit`)}>
+                <Edit className="h-5 w-5" />
+              </Button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Images Carousel */}
+      {listing.listing_images && listing.listing_images.length > 0 ? (
+        <div className="relative aspect-square md:aspect-video max-w-2xl mx-auto">
+          {listing.listing_images.length === 1 ? (
+            <Image
+              src={listing.listing_images[0].image_url}
+              alt={listing.title}
+              fill
+              className="object-cover"
+            />
+          ) : (
+            <Carousel className="w-full h-full">
+              <CarouselContent>
+                {listing.listing_images.map((img, index) => (
+                  <CarouselItem key={index}>
+                    <div className="relative aspect-square md:aspect-video">
+                      <Image
+                        src={img.image_url}
+                        alt={`${listing.title} - ${index + 1}`}
+                        fill
+                        className="object-cover"
+                      />
+                    </div>
+                  </CarouselItem>
+                ))}
+              </CarouselContent>
+              <CarouselPrevious className="left-4" />
+              <CarouselNext className="right-4" />
+            </Carousel>
+          )}
+        </div>
+      ) : (
+        <div className="aspect-square md:aspect-video max-w-2xl mx-auto bg-muted flex items-center justify-center">
+          <p className="text-muted-foreground">Sin imágenes</p>
+        </div>
+      )}
+
+      {/* Content */}
+      <main className="container max-w-2xl px-4 py-6 space-y-6">
+        {/* Price and Title */}
+        <div>
+          <div className="flex items-start justify-between mb-2">
+            <h1 className="text-2xl font-bold">{listing.title}</h1>
+            <Badge variant={listing.status === 'disponible' ? 'default' : 'secondary'}>
+              {t(`listing.status.${listing.status}`)}
+            </Badge>
+          </div>
+          <p className="text-3xl font-bold text-primary">${listing.price.toLocaleString('es-MX')} MXN</p>
+          <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
+            <span className="flex items-center gap-1">
+              <MapPin className="h-4 w-4" />
+              {t(`listing.cities.${listing.city}`)}
+            </span>
+            <span>•</span>
+            <span>{t(`listing.categories.${listing.category}`)}</span>
+            <span>•</span>
+            <span>{t(`listing.condition.${listing.condition}`)}</span>
+          </div>
+        </div>
+
+        {/* Description */}
+        {listing.description && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Descripción</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="whitespace-pre-wrap">{listing.description}</p>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Seller Info */}
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('listing.sellerInfo')}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Link href={`/profile/${listing.users.id}`} className="flex items-center gap-4 hover:opacity-80 transition-opacity">
+              <Avatar className="h-12 w-12">
+                <AvatarImage src={listing.users.avatar_url} />
+                <AvatarFallback>{listing.users.name?.[0]?.toUpperCase()}</AvatarFallback>
+              </Avatar>
+              <div>
+                <p className="font-semibold">{listing.users.name}</p>
+                <p className="text-sm text-muted-foreground capitalize">{listing.users.city}</p>
+              </div>
+            </Link>
+          </CardContent>
+        </Card>
+
+        {/* Other Listings */}
+        {otherListings.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('listing.otherListings')}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 gap-4">
+                {otherListings.map((item) => (
+                  <div
+                    key={item.id}
+                    className="cursor-pointer hover:opacity-80 transition-opacity"
+                    onClick={() => router.push(`/listings/${item.id}`)}
+                  >
+                    <div className="aspect-square relative bg-muted rounded-lg overflow-hidden mb-2">
+                      {item.listing_images?.[0] && (
+                        <Image
+                          src={item.listing_images[0].image_url}
+                          alt={item.title}
+                          fill
+                          className="object-cover"
+                        />
+                      )}
+                    </div>
+                    <p className="text-sm font-medium line-clamp-2">{item.title}</p>
+                    <p className="text-sm font-bold text-primary">${item.price.toLocaleString('es-MX')}</p>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </main>
+
+      {/* Bottom Action Bar */}
+      {!isOwner && (
+        <div className="fixed bottom-0 left-0 right-0 z-50 bg-background border-t p-4">
+          <div className="container max-w-2xl flex gap-2">
+            <Button
+              size="lg"
+              className="flex-1"
+              onClick={handleContactSeller}
+              disabled={!listing.users.phone}
+            >
+              <MessageCircle className="mr-2 h-5 w-5" />
+              {t('listing.contactSeller')}
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

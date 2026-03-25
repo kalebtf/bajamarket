@@ -1,0 +1,90 @@
+{
+  "common": {
+    "appName": "BajaMarket",
+    "loading": "Loading...",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "search": "Search",
+    "filter": "Filter",
+    "price": "Price",
+    "category": "Category",
+    "city": "City",
+    "condition": "Condition",
+    "description": "Description",
+    "contact": "Contact",
+    "share": "Share",
+    "report": "Report",
+    "close": "Close"
+  },
+  "nav": {
+    "home": "Home",
+    "search": "Search",
+    "create": "Post",
+    "messages": "Messages",
+    "profile": "Profile"
+  },
+  "auth": {
+    "login": "Log In",
+    "signup": "Sign Up",
+    "logout": "Log Out",
+    "email": "Email",
+    "password": "Password",
+    "name": "Name",
+    "signInWithGoogle": "Continue with Google",
+    "alreadyHaveAccount": "Already have an account?",
+    "dontHaveAccount": "Don't have an account?"
+  },
+  "listing": {
+    "title": "Title",
+    "createListing": "Create Listing",
+    "editListing": "Edit Listing",
+    "myListings": "My Listings",
+    "favorites": "Favorites",
+    "status": {
+      "disponible": "Available",
+      "apartado": "Reserved",
+      "vendido": "Sold"
+    },
+    "condition": {
+      "nuevo": "New",
+      "usado": "Used",
+      "como_nuevo": "Like New"
+    },
+    "categories": {
+      "electronica": "Electronics",
+      "ropa": "Clothing",
+      "muebles": "Furniture",
+      "vehiculos": "Vehicles",
+      "hogar": "Home",
+      "deportes": "Sports",
+      "juguetes": "Toys",
+      "otros": "Other"
+    },
+    "cities": {
+      "tijuana": "Tijuana",
+      "ensenada": "Ensenada",
+      "rosarito": "Rosarito",
+      "mexicali": "Mexicali",
+      "tecate": "Tecate"
+    },
+    "contactSeller": "Contact Seller",
+    "sellerInfo": "Seller Info",
+    "otherListings": "Other Listings",
+    "uploadPhotos": "Upload Photos (max 5)"
+  },
+  "profile": {
+    "editProfile": "Edit Profile",
+    "phone": "Phone",
+    "bio": "Bio",
+    "settings": "Settings",
+    "language": "Language"
+  },
+  "admin": {
+    "panel": "Admin Panel",
+    "reports": "Reports",
+    "users": "Users",
+    "listings": "Listings"
+  }
+}

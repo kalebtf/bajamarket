@@ -34,12 +34,13 @@ const buttonVariants = cva(
   }
 )
 
-function Button({ className, variant, size, asChild = false, children, ...props }) {
+function Button(props) {
+  const { className, variant, size, asChild = false, children, ...rest } = props
   const Comp = asChild ? Slot : "button"
   return (
     <Comp
-      className={cn(buttonVariants({ variant, size, className }))}
-      {...props}>
+      className={cn(buttonVariants({ variant, size }), className)}
+      {...rest}>
       {children}
     </Comp>
   );

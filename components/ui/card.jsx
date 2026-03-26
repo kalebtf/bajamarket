@@ -2,64 +2,70 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-function Card({ className, children, ...props }) {
+function Card(props) {
+  const { className, children, ...rest } = props
   return (
     <div
       className={cn("rounded-xl border bg-card text-card-foreground shadow", className)}
-      {...props}>
+      {...rest}>
       {children}
     </div>
   )
 }
 Card.displayName = "Card"
 
-function CardHeader({ className, children, ...props }) {
+function CardHeader(props) {
+  const { className, children, ...rest } = props
   return (
     <div
       className={cn("flex flex-col space-y-1.5 p-6", className)}
-      {...props}>
+      {...rest}>
       {children}
     </div>
   )
 }
 CardHeader.displayName = "CardHeader"
 
-function CardTitle({ className, children, ...props }) {
+function CardTitle(props) {
+  const { className, children, ...rest } = props
   return (
     <div
       className={cn("font-semibold leading-none tracking-tight", className)}
-      {...props}>
+      {...rest}>
       {children}
     </div>
   )
 }
 CardTitle.displayName = "CardTitle"
 
-function CardDescription({ className, children, ...props }) {
+function CardDescription(props) {
+  const { className, children, ...rest } = props
   return (
     <div
       className={cn("text-sm text-muted-foreground", className)}
-      {...props}>
+      {...rest}>
       {children}
     </div>
   )
 }
 CardDescription.displayName = "CardDescription"
 
-function CardContent({ className, children, ...props }) {
+function CardContent(props) {
+  const { className, children, ...rest } = props
   return (
-    <div className={cn("p-6 pt-0", className)} {...props}>
+    <div className={cn("p-6 pt-0", className)} {...rest}>
       {children}
     </div>
   )
 }
 CardContent.displayName = "CardContent"
 
-function CardFooter({ className, children, ...props }) {
+function CardFooter(props) {
+  const { className, children, ...rest } = props
   return (
     <div
       className={cn("flex items-center p-6 pt-0", className)}
-      {...props}>
+      {...rest}>
       {children}
     </div>
   )

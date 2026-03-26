@@ -23,9 +23,10 @@ const badgeVariants = cva(
   }
 )
 
-function Badge({ className, variant, children, ...props }) {
+function Badge(props) {
+  const { className, variant, children, ...rest } = props
   return (
-    <div className={cn(badgeVariants({ variant }), className)} {...props}>
+    <div className={cn(badgeVariants({ variant }), className)} {...rest}>
       {children}
     </div>
   );

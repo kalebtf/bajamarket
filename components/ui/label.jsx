@@ -10,9 +10,10 @@ const labelVariants = cva(
   "text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
 )
 
-function Label({ className, children, ...props }) {
+function Label(props) {
+  const { className, children, ...rest } = props
   return (
-    <LabelPrimitive.Root className={cn(labelVariants(), className)} {...props}>
+    <LabelPrimitive.Root className={cn(labelVariants(), className)} {...rest}>
       {children}
     </LabelPrimitive.Root>
   )

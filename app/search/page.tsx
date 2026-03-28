@@ -71,9 +71,9 @@ function SearchContent() {
         `)
         .eq('status', 'disponible')
 
-      // Apply text search if there's a search query
+      // Apply text search if there's a search query (search in title AND description)
       if (searchQuery.trim()) {
-        query = query.ilike('title', `%${searchQuery}%`)
+        query = query.or(`title.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%`)
       }
 
       // Apply filters (treat "all" as no filter)

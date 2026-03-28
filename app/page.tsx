@@ -183,7 +183,7 @@ export default function HomePage() {
           {/* Quick Search Chips */}
           {!searchQuery && (
             <div className="flex flex-wrap gap-2 justify-center mt-4 max-w-2xl mx-auto">
-              {['Laptops', 'Celulares', 'Muebles baratos', 'Carros', 'Ropa de marca', 'Electrónica'].map((chip) => (
+              {['Laptop', 'Celular', 'Muebles', 'Auto', 'Ropa', 'Electrónica'].map((chip) => (
                 <button
                   key={chip}
                   onClick={() => {
@@ -314,12 +314,20 @@ export default function HomePage() {
                       )}
                     </div>
                     
-                    <div className="flex items-center justify-between gap-1 text-xs text-gray-500">
+                    {/* Location */}
+                    <div className="flex items-center gap-1 text-xs text-gray-500 mb-1.5">
+                      <MapPin className="h-3 w-3" />
+                      <span className="capitalize">{listing.city}</span>
+                    </div>
+                    
+                    {/* Category & Date */}
+                    <div className="flex items-center justify-between gap-1 text-xs">
                       <div className="flex items-center gap-1">
-                        <MapPin className="h-3 w-3" />
-                        <span className="capitalize">{listing.city}</span>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
+                          🏷️ {t(`listing.categories.${listing.category}`)}
+                        </span>
                       </div>
-                      <span className="text-[10px]">
+                      <span className="text-[10px] text-gray-500">
                         {(() => {
                           const diffDays = Math.floor((Date.now() - new Date(listing.created_at).getTime()) / 86400000)
                           return diffDays === 0 ? 'Hoy' : diffDays === 1 ? 'Ayer' : `${diffDays}d`

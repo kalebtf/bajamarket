@@ -12,10 +12,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/co
 import { Label } from '@/components/ui/label'
 import { ArrowLeft, Search as SearchIcon, SlidersHorizontal, MapPin, ShoppingBag } from 'lucide-react'
 import Image from 'next/image'
-
-const CATEGORIES = ['electronica', 'ropa', 'muebles', 'vehiculos', 'hogar', 'deportes', 'juguetes', 'otros']
-const CONDITIONS = ['nuevo', 'usado', 'como_nuevo']
-const CITIES = ['tijuana', 'ensenada', 'rosarito', 'mexicali', 'tecate']
+import { CATEGORIES, CITIES, CONDITIONS } from '@/lib/constants'
 
 interface Listing {
   id: string

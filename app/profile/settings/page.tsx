@@ -15,7 +15,7 @@ import { toast } from 'sonner'
 import { ArrowLeft, Upload, Camera } from 'lucide-react'
 import { v4 as uuidv4 } from 'uuid'
 
-const CITIES = ['tijuana', 'ensenada', 'rosarito', 'mexicali', 'tecate']
+const CITIES = ['tijuana', 'ensenada', 'rosarito', 'mexicali', 'tecate', 'san_quintin', 'vicente_guerrero', 'san_felipe', 'guadalupe_victoria', 'lazaro_cardenas']
 
 export default function ProfileSettingsPage() {
   const t = useTranslations()
@@ -29,6 +29,9 @@ export default function ProfileSettingsPage() {
     city: '',
     phone: '',
     bio: '',
+    instagram: '',
+    facebook: '',
+    tiktok: '',
   })
   const [avatarFile, setAvatarFile] = useState<File | null>(null)
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
@@ -61,6 +64,9 @@ export default function ProfileSettingsPage() {
         city: data.city || '',
         phone: data.phone || '',
         bio: data.bio || '',
+        instagram: data.instagram || '',
+        facebook: data.facebook || '',
+        tiktok: data.tiktok || '',
       })
     } catch (error) {
       console.error('Error fetching profile:', error)
@@ -127,6 +133,9 @@ export default function ProfileSettingsPage() {
           city: formData.city,
           phone: formData.phone,
           bio: formData.bio,
+          instagram: formData.instagram,
+          facebook: formData.facebook,
+          tiktok: formData.tiktok,
           avatar_url: avatarUrl,
         })
         .eq('id', user.id)
@@ -253,6 +262,47 @@ export default function ProfileSettingsPage() {
                   placeholder="Cuéntanos un poco sobre ti..."
                 />
                 <p className="text-xs text-gray-500">Máximo 500 caracteres</p>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Social Media */}
+          <Card className="border-0 shadow-md">
+            <CardHeader className="border-b bg-gray-50">
+              <CardTitle className="text-lg">Redes Sociales</CardTitle>
+            </CardHeader>
+            <CardContent className="pt-6 space-y-5">
+              <div className="space-y-2">
+                <Label htmlFor="instagram" className="text-sm font-semibold">Instagram</Label>
+                <Input
+                  id="instagram"
+                  value={formData.instagram}
+                  onChange={(e) => setFormData({ ...formData, instagram: e.target.value })}
+                  className="h-11"
+                  placeholder="@tuusuario"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="facebook" className="text-sm font-semibold">Facebook</Label>
+                <Input
+                  id="facebook"
+                  value={formData.facebook}
+                  onChange={(e) => setFormData({ ...formData, facebook: e.target.value })}
+                  className="h-11"
+                  placeholder="https://facebook.com/tuusuario"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="tiktok" className="text-sm font-semibold">TikTok</Label>
+                <Input
+                  id="tiktok"
+                  value={formData.tiktok}
+                  onChange={(e) => setFormData({ ...formData, tiktok: e.target.value })}
+                  className="h-11"
+                  placeholder="@tuusuario"
+                />
               </div>
             </CardContent>
           </Card>

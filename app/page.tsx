@@ -502,8 +502,36 @@ export default function HomePage() {
               </Button>
             </div>
 
+            {/* Show what AI understood while loading */}
+            {aiLoading && aiResponse && aiResponse.searchParams && (
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                <p className="text-sm text-blue-900">
+                  🤖 Buscando: 
+                  {aiResponse.searchParams.category && ` categoría=${t(`listing.categories.${aiResponse.searchParams.category}`)}`}
+                  {aiResponse.searchParams.keywords && aiResponse.searchParams.keywords.length > 0 && 
+                    `, palabras=${aiResponse.searchParams.keywords.join(', ')}`}
+                  {aiResponse.searchParams.city && `, ciudad=${aiResponse.searchParams.city}`}
+                  {aiResponse.searchParams.maxPrice && `, precio max=$${aiResponse.searchParams.maxPrice}`}
+                </p>
+              </div>
+            )}
+
             {aiResponse && (
               <div className="space-y-4">
+                {/* Show what AI understood */}
+                {aiResponse.searchParams && (
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                    <p className="text-xs font-semibold text-blue-900 mb-1">Búsqueda interpretada:</p>
+                    <p className="text-sm text-blue-800">
+                      {aiResponse.searchParams.category && `📁 ${t(`listing.categories.${aiResponse.searchParams.category}`)}`}
+                      {aiResponse.searchParams.keywords && aiResponse.searchParams.keywords.length > 0 && 
+                        ` • 🔍 ${aiResponse.searchParams.keywords.join(', ')}`}
+                      {aiResponse.searchParams.city && ` • 📍 ${aiResponse.searchParams.city}`}
+                      {aiResponse.searchParams.maxPrice && ` • 💰 max $${aiResponse.searchParams.maxPrice}`}
+                    </p>
+                  </div>
+                )}
+
                 {/* AI Response Message */}
                 <div className="bg-primary/5 border border-primary/20 rounded-lg p-4">
                   <p className="text-sm font-medium text-gray-900">{aiResponse.message}</p>

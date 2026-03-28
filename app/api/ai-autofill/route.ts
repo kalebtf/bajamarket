@@ -59,13 +59,37 @@ Return ONLY the JSON object, nothing else.`,
       throw new Error('No response from AI')
     }
 
-    // Parse the AI response
+    console.log('🤖 Raw AI response:', aiResponse)
+
+    // Parse the AI response - handle markdown backticks
     let productData
     try {
-      productData = JSON.parse(aiResponse)
+      // Remove markdown code blocks and clean the response
+      const cleaned = aiResponse
+        .replace(/```json?\n?/g, '')
+        .replace(/```/g, '')
+        .trim()
+      
+      console.log('🧹 Cleaned response:', cleaned)
+      
+      // Try to extract JSON if there's extra text
+      let jsonStr = cleaned
+      const jsonStart = cleaned.indexOf('{')
+      const jsonEnd = cleaned.lastIndexOf('}')
+      
+      if (jsonStart >= 0 && jsonEnd > jsonStart) {
+        jsonStr = cleaned.substring(jsonStart, jsonEnd + 1)
+      }
+      
+      productData = JSON.parse(jsonStr)
+      console.log('✅ Parsed product data:', productData)
     } catch (e) {
       console.error('Failed to parse AI response:', aiResponse)
-      throw new Error('Invalid AI response format')
+      console.error('Parse error:', e)
+      return NextResponse.json(
+        { error: 'No pude identificar el producto. Intenta con una foto más clara donde se vea bien el artículo.' },
+        { status: 400 }
+      )
     }
 
     return NextResponse.json({
@@ -74,9 +98,21 @@ Return ONLY the JSON object, nothing else.`,
     })
   } catch (error: any) {
     console.error('AI Image Analysis Error:', error)
+    
+    // Provide user-friendly error messages
+    let errorMessage = 'Error al analizar la imagen. Intenta de nuevo.'
+    
+    if (error.message?.includes('format') || error.message?.includes('type')) {
+      errorMessage = 'Formato no compatible. Usa JPG, PNG o WEBP.'
+    } else if (error.message?.includes('size') || error.message?.includes('large')) {
+      errorMessage = 'La imagen es muy grande. Debe ser menor a 5MB.'
+    } else if (error.message?.includes('identificar') || error.message?.includes('clarity')) {
+      errorMessage = 'No pude identificar el producto. Intenta con una foto más clara donde se vea bien el artículo.'
+    }
+    
     return NextResponse.json(
-      { error: error.message || 'Error analyzing image' },
-      { status: 500 }
+      { error: errorMessage },
+      { status: 400 }
     )
   }
 }

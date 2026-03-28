@@ -66,6 +66,24 @@ export default function CreateListingPage() {
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || [])
+    
+    // Validate each file
+    for (const file of files) {
+      // Check file type
+      const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp']
+      if (!validTypes.includes(file.type)) {
+        toast.error('La imagen debe ser JPG, PNG o WEBP.')
+        return
+      }
+      
+      // Check file size (5MB max)
+      const maxSize = 5 * 1024 * 1024 // 5MB in bytes
+      if (file.size > maxSize) {
+        toast.error('La imagen debe ser menor a 5MB.')
+        return
+      }
+    }
+    
     if (images.length + files.length > 5) {
       toast.error('Máximo 5 imágenes permitidas')
       return

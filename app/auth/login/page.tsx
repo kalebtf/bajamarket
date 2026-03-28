@@ -29,14 +29,22 @@ export default function LoginPage() {
         password,
       })
 
-      if (error) throw error
+      if (error) {
+        // Show Spanish error message for wrong credentials
+        if (error.message.includes('Invalid') || error.message.includes('credentials')) {
+          toast.error('Correo o contraseña incorrectos')
+        } else {
+          toast.error('Error al iniciar sesión')
+        }
+        setLoading(false)
+        return
+      }
 
       toast.success("¡Bienvenido a Hidalgo BAzar's!")
       router.push('/')
       router.refresh()
     } catch (error: any) {
-      toast.error(error.message || 'Error al iniciar sesión')
-    } finally {
+      toast.error('Correo o contraseña incorrectos')
       setLoading(false)
     }
   }

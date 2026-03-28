@@ -226,23 +226,15 @@ export default function ListingDetailPage() {
       return
     }
 
-    try {
-      // Create a message to start the conversation
-      const { error } = await supabase.from('messages').insert({
-        listing_id: listing.id,
-        sender_id: user.id,
-        receiver_id: listing.user_id,
-        content: `Hola! Me interesa tu publicación: ${listing.title}`,
-      })
-
-      if (error) throw error
-      
-      toast.success('Mensaje enviado')
-      router.push('/messages')
-    } catch (error: any) {
-      console.error('Error sending message:', error)
-      toast.error(error.message || 'Error al enviar mensaje')
-    }
+    // Don't auto-send - just navigate to messages page with pre-filled text
+    const prefillText = `Hola! Me interesa tu publicación: ${listing.title}`
+    const queryParams = new URLSearchParams({
+      receiverId: listing.user_id,
+      listingId: listing.id,
+      prefill: prefillText
+    })
+    
+    router.push(`/messages?${queryParams.toString()}`)
   }
 
   const handleStatusChange = async (newStatus: string) => {

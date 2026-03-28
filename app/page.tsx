@@ -60,6 +60,8 @@ export default function HomePage() {
       return
     }
 
+    console.log('🔔 Setting up unread badge for user:', user.id)
+
     const fetchUnreadCount = async () => {
       try {
         const { count, error } = await supabase
@@ -69,7 +71,10 @@ export default function HomePage() {
           .eq('read', false)
 
         if (!error && count !== null) {
+          console.log('📬 Unread messages count:', count, 'for user:', user.id)
           setUnreadCount(count)
+        } else if (error) {
+          console.error('❌ Error fetching unread count:', error)
         }
       } catch (error) {
         console.error('Error fetching unread count:', error)
@@ -79,6 +84,7 @@ export default function HomePage() {
     fetchUnreadCount()
 
     // Set up real-time subscription for unread messages
+    console.log('📡 Setting up real-time subscription for receiver_id:', user.id)
     const channel = supabase
       .channel('unread-messages')
       .on(
@@ -90,14 +96,19 @@ export default function HomePage() {
           filter: `receiver_id=eq.${user.id}`,
         },
         (payload) => {
-          console.log('Unread message change:', payload)
+          console.log('🔔 Unread message change detected:', payload)
+          console.log('Event type:', payload.eventType)
+          console.log('Message data:', payload.new || payload.old)
           // Refetch count on any change
           fetchUnreadCount()
         }
       )
-      .subscribe()
+      .subscribe((status) => {
+        console.log('📡 Subscription status:', status)
+      })
 
     return () => {
+      console.log('🔌 Unsubscribing from unread messages')
       supabase.removeChannel(channel)
     }
   }, [user])

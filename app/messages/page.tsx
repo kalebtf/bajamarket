@@ -231,6 +231,15 @@ function MessagesContent() {
             .eq('id', otherUserId)
             .single()
 
+          // Count unread messages for this conversation
+          const { count: unreadCount } = await supabase
+            .from('messages')
+            .select('*', { count: 'exact', head: true })
+            .eq('listing_id', msg.listing_id)
+            .eq('sender_id', otherUserId)
+            .eq('receiver_id', userId)
+            .eq('read', false)
+
           if (listingData && userData) {
             grouped.set(key, {
               id: key,
@@ -240,6 +249,7 @@ function MessagesContent() {
                 content: msg.content,
                 created_at: msg.created_at,
               },
+              unread_count: unreadCount || 0,
             })
           }
         }
@@ -263,21 +273,36 @@ function MessagesContent() {
         .order('created_at', { ascending: true })
 
       if (error) throw error
+      
+      // Set messages (empty array if new conversation)
       setMessages(data || [])
-      scrollToBottom()
+      
+      if (data && data.length > 0) {
+        scrollToBottom()
 
-      // Mark all received messages as read
-      const unreadMessages = data?.filter(m => m.receiver_id === user.id && !m.read)
-      if (unreadMessages && unreadMessages.length > 0) {
-        await supabase
-          .from('messages')
-          .update({ read: true })
-          .eq('listing_id', listingId)
-          .eq('receiver_id', user.id)
-          .eq('sender_id', otherUserId)
+        // Mark ALL unread messages in this conversation as read
+        const unreadMessages = data.filter(m => m.receiver_id === user.id && !m.read)
+        if (unreadMessages.length > 0) {
+          const { error: updateError } = await supabase
+            .from('messages')
+            .update({ read: true })
+            .eq('listing_id', listingId)
+            .eq('sender_id', otherUserId)
+            .eq('receiver_id', user.id)
+            .eq('read', false)
+
+          if (updateError) {
+            console.error('Error marking messages as read:', updateError)
+          } else {
+            console.log(`Marked ${unreadMessages.length} messages as read`)
+            // Refresh conversations to update unread counts
+            fetchConversations(user.id)
+          }
+        }
       }
     } catch (error) {
       console.error('Error fetching messages:', error)
+      setMessages([]) // Set empty on error
     }
   }
 
@@ -430,17 +455,35 @@ function MessagesContent() {
                   >
                     <CardContent className="p-4">
                       <div className="flex items-center gap-4">
-                        <Avatar className="h-12 w-12">
-                          <AvatarImage src={conv.other_user.avatar_url} />
-                          <AvatarFallback>{conv.other_user.name?.[0]?.toUpperCase()}</AvatarFallback>
-                        </Avatar>
+                        <div className="relative">
+                          <Avatar className="h-12 w-12">
+                            <AvatarImage src={conv.other_user.avatar_url} />
+                            <AvatarFallback>{conv.other_user.name?.[0]?.toUpperCase()}</AvatarFallback>
+                          </Avatar>
+                          {conv.unread_count > 0 && (
+                            <div className="absolute -top-1 -right-1 bg-red-600 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center shadow-lg border-2 border-white">
+                              {conv.unread_count > 9 ? '9+' : conv.unread_count}
+                            </div>
+                          )}
+                        </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between mb-1">
-                            <p className="font-semibold text-gray-900">{conv.other_user.name}</p>
+                            <div className="flex items-center gap-2">
+                              <p className={`font-semibold ${conv.unread_count > 0 ? 'text-gray-900' : 'text-gray-900'}`}>
+                                {conv.other_user.name}
+                              </p>
+                              {conv.unread_count > 0 && (
+                                <div className="bg-red-600 text-white text-xs font-bold rounded-full px-2 py-0.5">
+                                  {conv.unread_count}
+                                </div>
+                              )}
+                            </div>
                             <span className="text-xs text-gray-500">{formatTime(conv.last_message.created_at)}</span>
                           </div>
                           <p className="text-sm text-primary font-medium truncate mb-1">{conv.listing.title}</p>
-                          <p className="text-sm text-gray-500 truncate">{conv.last_message.content}</p>
+                          <p className={`text-sm truncate ${conv.unread_count > 0 ? 'text-gray-900 font-semibold' : 'text-gray-500'}`}>
+                            {conv.last_message.content}
+                          </p>
                         </div>
                       </div>
                     </CardContent>

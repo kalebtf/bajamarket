@@ -66,7 +66,6 @@ Return ONLY the JSON object, nothing else.`,
     }
 
     // Query Supabase with extracted parameters
-    const supabase = createClient()
     let dbQuery = supabase
       .from('listings')
       .select(`

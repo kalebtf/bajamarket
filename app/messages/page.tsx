@@ -47,28 +47,71 @@ function MessagesContent() {
     })
   }, [])
 
-  // Handle URL params for pre-filled message
+  // Handle URL params for pre-filled message and auto-select conversation
   useEffect(() => {
-    if (user && searchParams) {
+    const handleUrlParams = async () => {
+      if (!user || !searchParams) return
+
       const prefill = searchParams.get('prefill')
       const receiverId = searchParams.get('receiverId')
       const listingId = searchParams.get('listingId')
 
+      if (!receiverId || !listingId) return
+
+      // Pre-fill the message
       if (prefill) {
         setNewMessage(prefill)
       }
 
-      // If receiverId and listingId are provided, try to select that conversation
-      if (receiverId && listingId && conversations.length > 0) {
-        const conv = conversations.find(
-          c => c.other_user.id === receiverId && c.listing.id === listingId
-        )
-        if (conv) {
-          setSelectedConversation(conv)
+      // Wait a bit for conversations to load
+      await new Promise(resolve => setTimeout(resolve, 500))
+
+      // Check if conversation already exists
+      const existingConv = conversations.find(
+        c => c.other_user.id === receiverId && c.listing.id === listingId
+      )
+
+      if (existingConv) {
+        // Conversation exists - select it
+        console.log('Found existing conversation, selecting it')
+        setSelectedConversation(existingConv)
+        setTimeout(() => inputRef.current?.focus(), 100)
+      } else {
+        // No conversation exists - create a temporary one
+        console.log('No conversation found, creating new one')
+        
+        // Fetch listing and receiver info
+        const { data: listingData } = await supabase
+          .from('listings')
+          .select('id, title, listing_images(image_url)')
+          .eq('id', listingId)
+          .single()
+
+        const { data: receiverData } = await supabase
+          .from('users')
+          .select('id, name, avatar_url')
+          .eq('id', receiverId)
+          .single()
+
+        if (listingData && receiverData) {
+          // Create temporary conversation object
+          const tempConversation = {
+            listing: listingData,
+            other_user: receiverData,
+            last_message: null,
+            unread_count: 0,
+            isNew: true // Flag to indicate this is a new conversation
+          }
+
+          setSelectedConversation(tempConversation)
+          setMessages([]) // Empty messages for new conversation
+          setTimeout(() => inputRef.current?.focus(), 100)
         }
       }
     }
-  }, [user, searchParams, conversations])
+
+    handleUrlParams()
+  }, [user, searchParams, conversations.length])
 
   useEffect(() => {
     if (selectedConversation && user) {

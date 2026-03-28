@@ -75,9 +75,12 @@ export default function ListingDetailPage() {
   const [user, setUser] = useState<any>(null)
   const [listing, setListing] = useState<Listing | null>(null)
   const [otherListings, setOtherListings] = useState<Listing[]>([])
+  const [similarListings, setSimilarListings] = useState<Listing[]>([])
+  const [sellerListingCount, setSellerListingCount] = useState(0)
   const [isFavorite, setIsFavorite] = useState(false)
   const [loading, setLoading] = useState(true)
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
+  const [showQRDialog, setShowQRDialog] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const supabase = createClient()
   const listingId = params?.id as string
@@ -167,6 +170,47 @@ export default function ListingDetailPage() {
           .limit(4)
 
         setOtherListings(others || [])
+
+        // Fetch seller's total listing count for reputation badge
+        const { count } = await supabase
+          .from('listings')
+          .select('*', { count: 'exact', head: true })
+          .eq('user_id', data.user_id)
+        
+        setSellerListingCount(count || 0)
+      }
+
+      // Fetch similar products (same category + same state)
+      if (data.category && data.state) {
+        const { data: similar } = await supabase
+          .from('listings')
+          .select(`
+            *,
+            listing_images(image_url)
+          `)
+          .eq('category', data.category)
+          .eq('state', data.state)
+          .eq('status', 'disponible')
+          .neq('id', listingId)
+          .limit(6)
+
+        // If less than 4 results, fetch from same category (any state)
+        if (similar && similar.length < 4) {
+          const { data: moreSimilar } = await supabase
+            .from('listings')
+            .select(`
+              *,
+              listing_images(image_url)
+            `)
+            .eq('category', data.category)
+            .eq('status', 'disponible')
+            .neq('id', listingId)
+            .limit(6)
+          
+          setSimilarListings(moreSimilar || [])
+        } else {
+          setSimilarListings(similar || [])
+        }
       }
     } catch (error: any) {
       console.error('Error fetching listing:', error)
@@ -320,6 +364,26 @@ export default function ListingDetailPage() {
     }
   }
 
+  // Get seller reputation badge based on listing count
+  const getSellerReputationBadge = () => {
+    if (sellerListingCount >= 10) {
+      return {
+        label: 'Vendedor destacado ⭐',
+        className: 'bg-yellow-100 text-yellow-800 border-yellow-300'
+      }
+    } else if (sellerListingCount >= 5) {
+      return {
+        label: 'Vendedor activo',
+        className: 'bg-blue-100 text-blue-800 border-blue-300'
+      }
+    } else {
+      return {
+        label: 'Nuevo vendedor',
+        className: 'bg-gray-100 text-gray-800 border-gray-300'
+      }
+    }
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -447,7 +511,20 @@ export default function ListingDetailPage() {
               {t(`listing.status.${listing.status}`)}
             </Badge>
           </div>
-          <p className="text-3xl font-bold text-primary">${listing.price.toLocaleString('es-MX')} MXN</p>
+          
+          {/* Price with optional "Rebajado" badge */}
+          <div className="flex items-center gap-3">
+            <p className="text-3xl font-bold text-primary">${listing.price.toLocaleString('es-MX')} MXN</p>
+            {listing.previous_price && listing.previous_price > listing.price && (
+              <div className="flex items-center gap-2">
+                <Badge className="bg-red-100 text-red-700 border-red-300">Rebajado</Badge>
+                <span className="text-lg text-gray-500 line-through">
+                  ${listing.previous_price.toLocaleString('es-MX')}
+                </span>
+              </div>
+            )}
+          </div>
+          
           <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
             <span className="flex items-center gap-1">
               <MapPin className="h-4 w-4" />
@@ -464,7 +541,7 @@ export default function ListingDetailPage() {
             <span>👁 {listing.views || 0} vista{(listing.views || 0) !== 1 ? 's' : ''}</span>
           </div>
           
-          {/* Share Buttons */}
+          {/* Share Buttons + QR Code */}
           <div className="mt-4">
             <p className="text-sm font-semibold text-gray-700 mb-2">Compartir:</p>
             <div className="flex flex-wrap gap-2">
@@ -537,6 +614,19 @@ export default function ListingDetailPage() {
                   <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
                 </svg>
                 Twitter
+              </Button>
+
+              {/* QR Code Generator */}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowQRDialog(true)}
+                className="gap-2 border-purple-300 text-purple-700 hover:bg-purple-50"
+              >
+                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+                </svg>
+                Generar QR
               </Button>
             </div>
           </div>
@@ -621,7 +711,12 @@ export default function ListingDetailPage() {
                 <AvatarFallback>{listing.users.name?.[0]?.toUpperCase()}</AvatarFallback>
               </Avatar>
               <div className="flex-1">
-                <p className="font-semibold">{listing.users.name}</p>
+                <div className="flex items-center gap-2 mb-1">
+                  <p className="font-semibold">{listing.users.name}</p>
+                  <Badge className={`text-xs px-2 py-0.5 border ${getSellerReputationBadge().className}`}>
+                    {getSellerReputationBadge().label}
+                  </Badge>
+                </div>
                 <p className="text-sm text-muted-foreground capitalize">{listing.users.city}</p>
                 {listing.users.last_active && (
                   <p className="text-xs text-gray-500 mt-1">
@@ -729,6 +824,39 @@ export default function ListingDetailPage() {
             </CardContent>
           </Card>
         )}
+
+        {/* Similar Products Section */}
+        {similarListings.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Productos similares</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 gap-4">
+                {similarListings.map((item) => (
+                  <div
+                    key={item.id}
+                    className="cursor-pointer hover:opacity-80 transition-opacity"
+                    onClick={() => router.push(`/listings/${item.id}`)}
+                  >
+                    <div className="aspect-square relative bg-muted rounded-lg overflow-hidden mb-2">
+                      {item.listing_images?.[0] && (
+                        <Image
+                          src={item.listing_images[0].image_url}
+                          alt={item.title}
+                          fill
+                          className="object-cover"
+                        />
+                      )}
+                    </div>
+                    <p className="text-sm font-medium line-clamp-2">{item.title}</p>
+                    <p className="text-sm font-bold text-primary">${item.price.toLocaleString('es-MX')}</p>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
       </main>
 
       {/* Bottom Action Bar - Contact Seller */}
@@ -794,6 +922,35 @@ export default function ListingDetailPage() {
             >
               {deleting ? 'Eliminando...' : 'Eliminar'}
             </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* QR Code Dialog */}
+      <AlertDialog open={showQRDialog} onOpenChange={setShowQRDialog}>
+        <AlertDialogContent className="max-w-sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Código QR de la publicación</AlertDialogTitle>
+            <AlertDialogDescription>
+              Escanea o captura este código para compartir tu publicación en tianguis o bazares.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="flex flex-col items-center gap-4 py-4">
+            <div className="bg-white p-4 rounded-lg border-2 border-gray-200">
+              <img
+                src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
+                  `${window.location.origin}/listings/${listingId}`
+                )}`}
+                alt="QR Code"
+                className="w-48 h-48"
+              />
+            </div>
+            <p className="text-xs text-center text-gray-600">
+              Captura de pantalla este código para imprimirlo o compartirlo
+            </p>
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cerrar</AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

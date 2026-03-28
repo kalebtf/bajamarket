@@ -168,7 +168,7 @@ export default function HomePage() {
       {/* Main Content */}
       <main className="container max-w-7xl mx-auto px-4 py-6 pb-24">
         {/* Search Bar */}
-        <div className="mb-8">
+        <div className="mb-6">
           <div className="relative max-w-2xl mx-auto">
             <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
             <Input
@@ -179,6 +179,24 @@ export default function HomePage() {
               onChange={(e) => setSearchQuery(e.target.value)}
             />
           </div>
+          
+          {/* Quick Search Chips */}
+          {!searchQuery && (
+            <div className="flex flex-wrap gap-2 justify-center mt-4 max-w-2xl mx-auto">
+              {['Laptops', 'Celulares', 'Muebles baratos', 'Carros', 'Ropa de marca', 'Electrónica'].map((chip) => (
+                <button
+                  key={chip}
+                  onClick={() => {
+                    setSearchQuery(chip)
+                    router.push(`/search?query=${encodeURIComponent(chip)}`)
+                  }}
+                  className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-full hover:bg-gray-50 hover:border-primary transition-all shadow-sm"
+                >
+                  {chip}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Listings Grid */}
@@ -272,11 +290,30 @@ export default function HomePage() {
                     }`}>
                       {listing.title}
                     </h3>
-                    <p className={`text-xl font-bold mb-2 ${
-                      isSold ? 'text-gray-400 line-through' : 'text-primary'
-                    }`}>
-                      ${listing.price.toLocaleString('es-MX')}
-                    </p>
+                    
+                    {/* Price with optional "Rebajado" badge */}
+                    <div className="mb-2">
+                      {listing.previous_price && listing.previous_price > listing.price && !isSold ? (
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <p className="text-xl font-bold text-primary">
+                            ${listing.price.toLocaleString('es-MX')}
+                          </p>
+                          <Badge className="bg-red-100 text-red-700 border-red-300 text-[10px] px-1.5 py-0">
+                            Rebajado
+                          </Badge>
+                          <span className="text-xs text-gray-500 line-through">
+                            ${listing.previous_price.toLocaleString('es-MX')}
+                          </span>
+                        </div>
+                      ) : (
+                        <p className={`text-xl font-bold ${
+                          isSold ? 'text-gray-400 line-through' : 'text-primary'
+                        }`}>
+                          ${listing.price.toLocaleString('es-MX')}
+                        </p>
+                      )}
+                    </div>
+                    
                     <div className="flex items-center justify-between gap-1 text-xs text-gray-500">
                       <div className="flex items-center gap-1">
                         <MapPin className="h-3 w-3" />

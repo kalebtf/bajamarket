@@ -35,6 +35,7 @@ export default function PublicProfilePage({ params }: { params: { id: string } }
   const router = useRouter()
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [listings, setListings] = useState<Listing[]>([])
+  const [totalListingCount, setTotalListingCount] = useState(0)
   const [loading, setLoading] = useState(true)
   const supabase = createClient()
 
@@ -76,10 +77,38 @@ export default function PublicProfilePage({ params }: { params: { id: string } }
       } else {
         setListings(listingsData || [])
       }
+
+      // Fetch total listing count for reputation badge
+      const { count } = await supabase
+        .from('listings')
+        .select('*', { count: 'exact', head: true })
+        .eq('user_id', params.id)
+      
+      setTotalListingCount(count || 0)
     } catch (error) {
       console.error('Error:', error)
     } finally {
       setLoading(false)
+    }
+  }
+
+  // Get seller reputation badge based on listing count
+  const getSellerReputationBadge = () => {
+    if (totalListingCount >= 10) {
+      return {
+        label: 'Vendedor destacado ⭐',
+        className: 'bg-yellow-100 text-yellow-800 border-yellow-300'
+      }
+    } else if (totalListingCount >= 5) {
+      return {
+        label: 'Vendedor activo',
+        className: 'bg-blue-100 text-blue-800 border-blue-300'
+      }
+    } else {
+      return {
+        label: 'Nuevo vendedor',
+        className: 'bg-gray-100 text-gray-800 border-gray-300'
+      }
     }
   }
 
@@ -143,7 +172,12 @@ export default function PublicProfilePage({ params }: { params: { id: string } }
               </Avatar>
               
               <div className="flex-1 text-center sm:text-left">
-                <h1 className="text-2xl font-bold mb-2">{profile.name || 'Usuario'}</h1>
+                <div className="flex items-center justify-center sm:justify-start gap-2 mb-2">
+                  <h1 className="text-2xl font-bold">{profile.name || 'Usuario'}</h1>
+                  <Badge className={`text-xs px-2 py-0.5 border ${getSellerReputationBadge().className}`}>
+                    {getSellerReputationBadge().label}
+                  </Badge>
+                </div>
                 
                 {profile.city && (
                   <div className="flex items-center justify-center sm:justify-start gap-2 text-muted-foreground mb-2">

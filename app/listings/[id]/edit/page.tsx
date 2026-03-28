@@ -30,6 +30,7 @@ export default function EditListingPage() {
   const [images, setImages] = useState<File[]>([])
   const [imagePreviews, setImagePreviews] = useState<string[]>([])
   const [existingImages, setExistingImages] = useState<any[]>([])
+  const [originalPrice, setOriginalPrice] = useState<number>(0)
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -124,6 +125,8 @@ export default function EditListingPage() {
         status: data.status,
       })
 
+      // Store original price for price drop detection
+      setOriginalPrice(data.price)
       setShowCustomCity(isCustomCity)
       setExistingImages(data.listing_images || [])
     } catch (error: any) {
@@ -211,18 +214,28 @@ export default function EditListingPage() {
 
       if (!finalCity) throw new Error('Debes seleccionar o escribir una ciudad')
 
+      const newPrice = parseFloat(formData.price)
+      
+      // Prepare update data
+      const updateData: any = {
+        title: formData.title,
+        description: formData.description,
+        price: newPrice,
+        category: formData.category,
+        condition: formData.condition,
+        state: formData.state,
+        city: finalCity,
+        status: formData.status,
+      }
+
+      // If price is lowered, save the old price in previous_price
+      if (newPrice < originalPrice) {
+        updateData.previous_price = originalPrice
+      }
+
       const { error: updateError } = await supabase
         .from('listings')
-        .update({
-          title: formData.title,
-          description: formData.description,
-          price: parseFloat(formData.price),
-          category: formData.category,
-          condition: formData.condition,
-          state: formData.state,
-          city: finalCity,
-          status: formData.status,
-        })
+        .update(updateData)
         .eq('id', listingId)
 
       if (updateError) throw updateError

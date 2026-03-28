@@ -301,24 +301,32 @@ export default function HomePage() {
           <div className="mt-12">
             <h2 className="text-lg font-bold mb-4 text-gray-900">Categorías Populares</h2>
             <div className="grid grid-cols-4 sm:grid-cols-8 gap-3">
-              {['electronica', 'ropa', 'muebles', 'vehiculos', 'hogar', 'deportes', 'juguetes', 'otros'].map((cat) => (
+              {[
+                { key: 'electronica', emoji: '📱' },
+                { key: 'ropa', emoji: '👕' },
+                { key: 'muebles', emoji: '🛋️' },
+                { key: 'vehiculos', emoji: '🚗' },
+                { key: 'hogar', emoji: '🏠' },
+                { key: 'deportes', emoji: '⚽' },
+                { key: 'juguetes', emoji: '🧸' },
+                { key: 'mascotas', emoji: '🐾' },
+                { key: 'bebes', emoji: '👶' },
+                { key: 'herramientas', emoji: '🔧' },
+                { key: 'inmuebles', emoji: '🏢' },
+                { key: 'servicios', emoji: '💼' },
+                { key: 'comida', emoji: '🍕' },
+                { key: 'arte', emoji: '🎨' },
+                { key: 'otros', emoji: '📦' }
+              ].map((cat) => (
                 <button
-                  key={cat}
-                  onClick={() => router.push(`/search?category=${cat}`)}
+                  key={cat.key}
+                  onClick={() => router.push(`/search?category=${cat.key}`)}
                   className="flex flex-col items-center gap-2 p-3 rounded-xl hover:bg-gray-100 transition-colors"
                 >
                   <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                    <span className="text-2xl">
-                      {cat === 'electronica' ? '📱' : 
-                       cat === 'ropa' ? '👕' : 
-                       cat === 'muebles' ? '🛋️' : 
-                       cat === 'vehiculos' ? '🚗' : 
-                       cat === 'hogar' ? '🏠' : 
-                       cat === 'deportes' ? '⚽' : 
-                       cat === 'juguetes' ? '🧸' : '📦'}
-                    </span>
+                    <span className="text-2xl">{cat.emoji}</span>
                   </div>
-                  <span className="text-xs font-medium text-gray-700 capitalize">{t(`listing.categories.${cat}`)}</span>
+                  <span className="text-xs font-medium text-gray-700 capitalize">{t(`listing.categories.${cat.key}`)}</span>
                 </button>
               ))}
             </div>

@@ -14,10 +14,8 @@ import { toast } from 'sonner'
 import { ArrowLeft, Upload, X } from 'lucide-react'
 import Image from 'next/image'
 import { v4 as uuidv4 } from 'uuid'
+import { CATEGORIES, CONDITIONS, STATES, STATE_CITIES } from '@/lib/constants'
 
-const CATEGORIES = ['electronica', 'ropa', 'muebles', 'vehiculos', 'hogar', 'deportes', 'juguetes', 'otros']
-const CONDITIONS = ['nuevo', 'usado', 'como_nuevo']
-const CITIES = ['tijuana', 'ensenada', 'rosarito', 'mexicali', 'tecate']
 const STATUSES = ['disponible', 'apartado', 'vendido']
 
 export default function EditListingPage() {
@@ -38,10 +36,16 @@ export default function EditListingPage() {
     price: '',
     category: '',
     condition: '',
+    state: '',
     city: '',
+    customCity: '',
     status: 'disponible',
   })
   const supabase = createClient()
+
+  // Available cities based on selected state
+  const [availableCities, setAvailableCities] = useState<string[]>([])
+  const [showCustomCity, setShowCustomCity] = useState(false)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -53,6 +57,21 @@ export default function EditListingPage() {
       }
     })
   }, [])
+
+  // Update available cities when state changes
+  useEffect(() => {
+    if (formData.state) {
+      const cities = STATE_CITIES[formData.state] || []
+      setAvailableCities(cities)
+      
+      // Check if current city is in the list
+      if (formData.city && !cities.includes(formData.city)) {
+        setShowCustomCity(true)
+      }
+    } else {
+      setAvailableCities([])
+    }
+  }, [formData.state])
 
   const fetchListing = async (userId: string) => {
     try {
@@ -74,16 +93,38 @@ export default function EditListingPage() {
         return
       }
 
+      // Check if city is custom (not in any state list)
+      let isCustomCity = true
+      let detectedState = data.state || ''
+      
+      if (!detectedState) {
+        // Try to detect state from city
+        for (const [state, cities] of Object.entries(STATE_CITIES)) {
+          if (cities.includes(data.city)) {
+            detectedState = state
+            isCustomCity = false
+            break
+          }
+        }
+      } else {
+        // Check if city is in the state's list
+        const stateCities = STATE_CITIES[detectedState] || []
+        isCustomCity = !stateCities.includes(data.city)
+      }
+
       setFormData({
         title: data.title,
         description: data.description || '',
         price: data.price.toString(),
         category: data.category,
         condition: data.condition,
-        city: data.city,
+        state: detectedState,
+        city: isCustomCity ? '' : data.city,
+        customCity: isCustomCity ? data.city : '',
         status: data.status,
       })
 
+      setShowCustomCity(isCustomCity)
       setExistingImages(data.listing_images || [])
     } catch (error: any) {
       console.error('Error fetching listing:', error)
@@ -163,6 +204,13 @@ export default function EditListingPage() {
     setLoading(true)
 
     try {
+      // Determine final city value (custom or selected)
+      const finalCity = showCustomCity && formData.customCity 
+        ? formData.customCity.toLowerCase().trim().replace(/\s+/g, '_')
+        : formData.city
+
+      if (!finalCity) throw new Error('Debes seleccionar o escribir una ciudad')
+
       const { error: updateError } = await supabase
         .from('listings')
         .update({
@@ -171,7 +219,8 @@ export default function EditListingPage() {
           price: parseFloat(formData.price),
           category: formData.category,
           condition: formData.condition,
-          city: formData.city,
+          state: formData.state,
+          city: finalCity,
           status: formData.status,
         })
         .eq('id', listingId)
@@ -358,19 +407,68 @@ export default function EditListingPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="city" className="text-sm font-semibold">Ciudad *</Label>
-                <Select value={formData.city} onValueChange={(value) => setFormData({ ...formData, city: value })}>
+                <Label htmlFor="state" className="text-sm font-semibold">Estado *</Label>
+                <Select value={formData.state} onValueChange={(value) => setFormData({ ...formData, state: value })} required>
                   <SelectTrigger className="h-11">
-                    <SelectValue />
+                    <SelectValue placeholder="Selecciona un estado" />
                   </SelectTrigger>
                   <SelectContent>
-                    {CITIES.map((city) => (
-                      <SelectItem key={city} value={city}>
-                        {t(`listing.cities.${city}`)}
+                    {STATES.map((state) => (
+                      <SelectItem key={state} value={state}>
+                        {t(`listing.states.${state}`)}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="city" className="text-sm font-semibold">Ciudad/Municipio *</Label>
+                {formData.state ? (
+                  <>
+                    <Select 
+                      value={showCustomCity ? 'otra' : formData.city} 
+                      onValueChange={(value) => {
+                        if (value === 'otra') {
+                          setShowCustomCity(true)
+                          setFormData({ ...formData, city: '' })
+                        } else {
+                          setShowCustomCity(false)
+                          setFormData({ ...formData, city: value, customCity: '' })
+                        }
+                      }} 
+                      required={!showCustomCity}
+                    >
+                      <SelectTrigger className="h-11">
+                        <SelectValue placeholder="¿Dónde está ubicado?" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {availableCities.map((city) => (
+                          <SelectItem key={city} value={city}>
+                            {t(`listing.cities.${city}`)}
+                          </SelectItem>
+                        ))}
+                        <SelectItem value="otra">Otra ciudad/municipio</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    
+                    {showCustomCity && (
+                      <div className="mt-2">
+                        <Input
+                          placeholder="Escribe tu ciudad o municipio"
+                          value={formData.customCity}
+                          onChange={(e) => setFormData({ ...formData, customCity: e.target.value })}
+                          required
+                          className="h-11"
+                        />
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="h-11 rounded-md border border-gray-300 bg-gray-50 flex items-center px-3 text-sm text-gray-500">
+                    Primero selecciona un estado
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>

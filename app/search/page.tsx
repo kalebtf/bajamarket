@@ -30,7 +30,7 @@ function SearchContent() {
   const t = useTranslations()
   const router = useRouter()
   const searchParams = useSearchParams()
-  const [searchQuery, setSearchQuery] = useState('')
+  const [searchQuery, setSearchQuery] = useState(searchParams?.get('query') || '')
   const [listings, setListings] = useState<Listing[]>([])
   const [loading, setLoading] = useState(true)
   const [filters, setFilters] = useState({
@@ -46,14 +46,19 @@ function SearchContent() {
   useEffect(() => {
     // Update category from URL params
     const categoryParam = searchParams?.get('category')
+    const queryParam = searchParams?.get('query')
+    
     if (categoryParam) {
       setFilters(prev => ({ ...prev, category: categoryParam }))
+    }
+    if (queryParam) {
+      setSearchQuery(queryParam)
     }
   }, [searchParams])
 
   useEffect(() => {
     fetchListings()
-  }, [filters])
+  }, [filters, searchQuery])
 
   const fetchListings = async () => {
     try {
@@ -65,6 +70,11 @@ function SearchContent() {
           listing_images(image_url)
         `)
         .eq('status', 'disponible')
+
+      // Apply text search if there's a search query
+      if (searchQuery.trim()) {
+        query = query.ilike('title', `%${searchQuery}%`)
+      }
 
       // Apply filters (treat "all" as no filter)
       if (filters.category && filters.category !== 'all') {
@@ -106,12 +116,8 @@ function SearchContent() {
     }
   }
 
-  const filteredListings = searchQuery
-    ? listings.filter((listing) =>
-        listing.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        listing.category.toLowerCase().includes(searchQuery.toLowerCase())
-      )
-    : listings
+  // No longer need client-side filtering since we're doing it in the query
+  const filteredListings = listings
 
   const resetFilters = () => {
     setFilters({
@@ -268,7 +274,8 @@ function SearchContent() {
         <div className="mb-4 flex items-center justify-between">
           <p className="text-sm text-gray-600 font-medium">
             {filteredListings.length} {filteredListings.length === 1 ? 'resultado' : 'resultados'}
-            {filters.category && ` en ${t(`listing.categories.${filters.category}`)}`}
+            {searchQuery && ` para "${searchQuery}"`}
+            {!searchQuery && filters.category && filters.category !== 'all' && ` en ${t(`listing.categories.${filters.category}`)}`}
           </p>
         </div>
 

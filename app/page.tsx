@@ -8,8 +8,15 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+} from '@/components/ui/alert-dialog'
 import { toast } from 'sonner'
-import { Home, Search, Plus, MessageCircle, User, MapPin, ShoppingBag, Heart } from 'lucide-react'
+import { Home, Search, Plus, MessageCircle, User, MapPin, ShoppingBag, Heart, Sparkles } from 'lucide-react'
 import Link from 'next/link'
 import Image from 'next/image'
 
@@ -34,6 +41,10 @@ export default function HomePage() {
   const [listings, setListings] = useState<Listing[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
+  const [showAISearch, setShowAISearch] = useState(false)
+  const [aiQuery, setAIQuery] = useState('')
+  const [aiLoading, setAILoading] = useState(false)
+  const [aiResponse, setAIResponse] = useState<any>(null)
   const supabase = createClient()
 
   useEffect(() => {
@@ -89,6 +100,39 @@ export default function HomePage() {
     listing.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
     listing.category.toLowerCase().includes(searchQuery.toLowerCase())
   )
+
+  // AI Search handler
+  const handleAISearch = async () => {
+    if (!aiQuery.trim()) {
+      toast.error('Escribe tu búsqueda')
+      return
+    }
+
+    setAILoading(true)
+    setAIResponse(null)
+
+    try {
+      const response = await fetch('/api/ai-search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: aiQuery }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Error en la búsqueda')
+      }
+
+      setAIResponse(data)
+      toast.success('Búsqueda completada')
+    } catch (error: any) {
+      console.error('AI Search Error:', error)
+      toast.error(error.message || 'Error al buscar con IA')
+    } finally {
+      setAILoading(false)
+    }
+  }
 
   const NavItem = ({ href, icon: Icon, label, isActive, badge }: any) => (
     <button
@@ -179,64 +223,107 @@ export default function HomePage() {
               onChange={(e) => setSearchQuery(e.target.value)}
             />
           </div>
+          
+          {/* AI Search Button */}
+          <div className="text-center mt-3">
+            <button
+              onClick={() => setShowAISearch(true)}
+              className="inline-flex items-center gap-2 text-sm text-primary hover:text-primary/80 font-medium transition-colors"
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>🤖 Buscar con IA</span>
+            </button>
+          </div>
         </div>
 
         {/* Category Icons Bar - Horizontal Scrollable */}
-        <div className="mb-6 -mx-4 px-4 bg-white shadow-sm border-y border-gray-100">
-          <div 
-            className="flex gap-3 py-3 overflow-x-auto scroll-smooth"
-            style={{ 
-              scrollbarWidth: 'none',
-              msOverflowStyle: 'none',
-              WebkitOverflowScrolling: 'touch'
-            }}
-          >
-            <style jsx>{`
-              div::-webkit-scrollbar {
-                display: none;
-              }
-            `}</style>
-            
-            {/* "Todas" - All categories button */}
+        <div className="mb-6 relative">
+          <div className="bg-white shadow-sm border-y border-gray-100 -mx-4 px-4">
+            <div 
+              id="category-scroll"
+              className="flex gap-3 py-3 overflow-x-auto scroll-smooth"
+              style={{ 
+                scrollbarWidth: 'none',
+                msOverflowStyle: 'none',
+                WebkitOverflowScrolling: 'touch',
+                scrollSnapType: 'x mandatory'
+              }}
+            >
+              <style jsx>{`
+                #category-scroll::-webkit-scrollbar {
+                  display: none;
+                }
+              `}</style>
+              
+              {/* "Todas" - All categories button */}
+              <button
+                onClick={() => {
+                  setSearchQuery('')
+                  router.push('/')
+                }}
+                className={`flex-shrink-0 flex flex-col items-center gap-1.5 px-4 py-2 rounded-lg transition-all min-w-[80px] ${
+                  !searchQuery ? 'bg-primary/10 border border-primary/20' : 'hover:bg-gray-50'
+                }`}
+                style={{ scrollSnapAlign: 'start' }}
+              >
+                <span className="text-2xl">🏪</span>
+                <span className="text-xs font-medium text-gray-700 whitespace-nowrap">Todas</span>
+              </button>
+
+              {[
+                { key: 'electronica', emoji: '📱' },
+                { key: 'ropa', emoji: '👕' },
+                { key: 'muebles', emoji: '🛋️' },
+                { key: 'vehiculos', emoji: '🚗' },
+                { key: 'hogar', emoji: '🏠' },
+                { key: 'deportes', emoji: '⚽' },
+                { key: 'juguetes', emoji: '🧸' },
+                { key: 'mascotas', emoji: '🐾' },
+                { key: 'bebes', emoji: '👶' },
+                { key: 'herramientas', emoji: '🔧' },
+                { key: 'inmuebles', emoji: '🏢' },
+                { key: 'servicios', emoji: '💼' },
+                { key: 'comida', emoji: '🍕' },
+                { key: 'arte', emoji: '🎨' },
+                { key: 'otros', emoji: '📦' }
+              ].map((cat) => (
+                <button
+                  key={cat.key}
+                  onClick={() => router.push(`/search?category=${cat.key}`)}
+                  className="flex-shrink-0 flex flex-col items-center gap-1.5 px-4 py-2 rounded-lg hover:bg-gray-50 transition-all min-w-[80px]"
+                  style={{ scrollSnapAlign: 'start' }}
+                >
+                  <span className="text-2xl">{cat.emoji}</span>
+                  <span className="text-xs font-medium text-gray-700 whitespace-nowrap">{t(`listing.categories.${cat.key}`)}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Desktop scroll buttons */}
+          <div className="hidden md:block">
             <button
               onClick={() => {
-                setSearchQuery('')
-                router.push('/')
+                const container = document.getElementById('category-scroll')
+                if (container) container.scrollBy({ left: -200, behavior: 'smooth' })
               }}
-              className={`flex-shrink-0 flex flex-col items-center gap-1.5 px-4 py-2 rounded-lg transition-all ${
-                !searchQuery ? 'bg-primary/10 border border-primary/20' : 'hover:bg-gray-50'
-              }`}
+              className="absolute left-0 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white shadow-lg rounded-full p-2 z-10"
             >
-              <span className="text-2xl">🏪</span>
-              <span className="text-xs font-medium text-gray-700 whitespace-nowrap">Todas</span>
+              <svg className="w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+              </svg>
             </button>
-
-            {[
-              { key: 'electronica', emoji: '📱' },
-              { key: 'ropa', emoji: '👕' },
-              { key: 'muebles', emoji: '🛋️' },
-              { key: 'vehiculos', emoji: '🚗' },
-              { key: 'hogar', emoji: '🏠' },
-              { key: 'deportes', emoji: '⚽' },
-              { key: 'juguetes', emoji: '🧸' },
-              { key: 'mascotas', emoji: '🐾' },
-              { key: 'bebes', emoji: '👶' },
-              { key: 'herramientas', emoji: '🔧' },
-              { key: 'inmuebles', emoji: '🏢' },
-              { key: 'servicios', emoji: '💼' },
-              { key: 'comida', emoji: '🍕' },
-              { key: 'arte', emoji: '🎨' },
-              { key: 'otros', emoji: '📦' }
-            ].map((cat) => (
-              <button
-                key={cat.key}
-                onClick={() => router.push(`/search?category=${cat.key}`)}
-                className="flex-shrink-0 flex flex-col items-center gap-1.5 px-4 py-2 rounded-lg hover:bg-gray-50 transition-all"
-              >
-                <span className="text-2xl">{cat.emoji}</span>
-                <span className="text-xs font-medium text-gray-700 whitespace-nowrap">{t(`listing.categories.${cat.key}`)}</span>
-              </button>
-            ))}
+            <button
+              onClick={() => {
+                const container = document.getElementById('category-scroll')
+                if (container) container.scrollBy({ left: 200, behavior: 'smooth' })
+              }}
+              className="absolute right-0 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white shadow-lg rounded-full p-2 z-10"
+            >
+              <svg className="w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
           </div>
         </div>
 
@@ -382,6 +469,92 @@ export default function HomePage() {
           </div>
         )}
       </main>
+
+      {/* AI Search Dialog */}
+      <AlertDialog open={showAISearch} onOpenChange={setShowAISearch}>
+        <AlertDialogContent className="max-w-2xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-primary" />
+              Búsqueda con IA
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Describe lo que buscas en lenguaje natural. Ejemplo: "busco una tele barata en Tijuana"
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          <div className="space-y-4 mt-4">
+            <div className="flex gap-2">
+              <Input
+                value={aiQuery}
+                onChange={(e) => setAIQuery(e.target.value)}
+                placeholder="¿Qué estás buscando?"
+                onKeyPress={(e) => e.key === 'Enter' && handleAISearch()}
+                disabled={aiLoading}
+                className="flex-1"
+              />
+              <Button 
+                onClick={handleAISearch} 
+                disabled={aiLoading || !aiQuery.trim()}
+                className="bg-primary hover:bg-primary/90"
+              >
+                {aiLoading ? '🤖 Buscando...' : 'Buscar'}
+              </Button>
+            </div>
+
+            {aiResponse && (
+              <div className="space-y-4">
+                {/* AI Response Message */}
+                <div className="bg-primary/5 border border-primary/20 rounded-lg p-4">
+                  <p className="text-sm font-medium text-gray-900">{aiResponse.message}</p>
+                </div>
+
+                {/* Results */}
+                {aiResponse.listings && aiResponse.listings.length > 0 && (
+                  <div className="grid grid-cols-2 gap-3 max-h-96 overflow-y-auto">
+                    {aiResponse.listings.map((listing: any) => (
+                      <div
+                        key={listing.id}
+                        onClick={() => {
+                          setShowAISearch(false)
+                          router.push(`/listings/${listing.id}`)
+                        }}
+                        className="cursor-pointer hover:opacity-80 transition-opacity border rounded-lg overflow-hidden"
+                      >
+                        <div className="aspect-square relative bg-gray-100">
+                          {listing.listing_images?.[0] && (
+                            <Image
+                              src={listing.listing_images[0].image_url}
+                              alt={listing.title}
+                              fill
+                              className="object-cover"
+                            />
+                          )}
+                        </div>
+                        <div className="p-2">
+                          <p className="text-sm font-medium line-clamp-2">{listing.title}</p>
+                          <p className="text-lg font-bold text-primary">${listing.price.toLocaleString('es-MX')}</p>
+                          <p className="text-xs text-gray-500 capitalize">{listing.city}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="mt-4 flex justify-end">
+            <Button variant="outline" onClick={() => {
+              setShowAISearch(false)
+              setAIQuery('')
+              setAIResponse(null)
+            }}>
+              Cerrar
+            </Button>
+          </div>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

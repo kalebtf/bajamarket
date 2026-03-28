@@ -22,6 +22,7 @@ export default function CreateListingPage() {
   const [user, setUser] = useState<any>(null)
   const [loading, setLoading] = useState(false)
   const [uploadingImages, setUploadingImages] = useState(false)
+  const [aiAnalyzing, setAIAnalyzing] = useState(false)
   const [images, setImages] = useState<File[]>([])
   const [imagePreviews, setImagePreviews] = useState<string[]>([])
   const [formData, setFormData] = useState({
@@ -180,6 +181,50 @@ export default function CreateListingPage() {
     }
   }
 
+  // AI Autofill handler
+  const handleAIAutofill = async () => {
+    if (images.length === 0) {
+      toast.error('Primero sube una foto')
+      return
+    }
+
+    setAIAnalyzing(true)
+
+    try {
+      // Use the first image
+      const imageUrl = imagePreviews[0]
+      
+      const response = await fetch('/api/ai-autofill', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ imageUrl }),
+      })
+
+      const result = await response.json()
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Error al analizar la imagen')
+      }
+
+      // Auto-fill form fields
+      setFormData(prev => ({
+        ...prev,
+        title: result.data.title || prev.title,
+        description: result.data.description || prev.description,
+        price: result.data.suggestedPrice?.toString() || prev.price,
+        category: result.data.category || prev.category,
+        condition: result.data.condition || prev.condition,
+      }))
+
+      toast.success('¡Formulario completado con IA!')
+    } catch (error: any) {
+      console.error('AI Autofill Error:', error)
+      toast.error(error.message || 'Error al analizar la imagen')
+    } finally {
+      setAIAnalyzing(false)
+    }
+  }
+
   if (!user) {
     return <div className="min-h-screen flex items-center justify-center bg-gray-50">
       <p className="text-gray-600">Cargando...</p>
@@ -202,8 +247,22 @@ export default function CreateListingPage() {
           {/* Images */}
           <Card className="border-0 shadow-md">
             <CardHeader className="border-b bg-gray-50">
-              <CardTitle className="text-lg">Fotos</CardTitle>
-              <p className="text-sm text-gray-500 mt-1">Agrega hasta 5 fotos de tu artículo</p>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="text-lg">Fotos</CardTitle>
+                  <p className="text-sm text-gray-500 mt-1">Agrega hasta 5 fotos de tu artículo</p>
+                </div>
+                {images.length > 0 && (
+                  <Button
+                    type="button"
+                    onClick={handleAIAutofill}
+                    disabled={aiAnalyzing}
+                    className="bg-gradient-to-r from-purple-500 to-primary hover:from-purple-600 hover:to-primary/90"
+                  >
+                    {aiAnalyzing ? '🤖 Analizando...' : '✨ Generar con IA'}
+                  </Button>
+                )}
+              </div>
             </CardHeader>
             <CardContent className="pt-6">
               <div className="grid grid-cols-3 gap-4">

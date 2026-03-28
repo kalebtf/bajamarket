@@ -313,6 +313,12 @@ function MessagesContent() {
     const messageToSend = newMessage.trim()
     const tempId = `temp-${Date.now()}`
     
+    console.log('🚀 [handleSendMessage] Sending message...')
+    console.log('User ID (sender):', user.id)
+    console.log('Receiver ID:', selectedConversation.other_user.id)
+    console.log('Listing ID:', selectedConversation.listing.id)
+    console.log('Message:', messageToSend)
+    
     // Optimistic UI
     const optimisticMessage: Message = {
       id: tempId,
@@ -330,6 +336,7 @@ function MessagesContent() {
     scrollToBottom()
 
     try {
+      console.log('📤 Inserting into messages table...')
       const { data, error } = await supabase
         .from('messages')
         .insert({
@@ -341,7 +348,16 @@ function MessagesContent() {
         .select()
         .single()
 
-      if (error) throw error
+      if (error) {
+        console.error('❌ Supabase INSERT error:', error)
+        console.error('Error code:', error.code)
+        console.error('Error message:', error.message)
+        console.error('Error details:', error.details)
+        console.error('Error hint:', error.hint)
+        throw error
+      }
+
+      console.log('✅ Message inserted successfully:', data)
 
       // Replace temp with real message
       setMessages((prev) => 

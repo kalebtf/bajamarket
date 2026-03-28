@@ -34,7 +34,6 @@ export default function HomePage() {
   const [listings, setListings] = useState<Listing[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
-  const [unreadCount, setUnreadCount] = useState(0)
   const supabase = createClient()
 
   useEffect(() => {
@@ -52,66 +51,6 @@ export default function HomePage() {
   useEffect(() => {
     fetchListings()
   }, [])
-
-  // Fetch and subscribe to unread message count
-  useEffect(() => {
-    if (!user) {
-      setUnreadCount(0)
-      return
-    }
-
-    console.log('🔔 Setting up unread badge for user:', user.id)
-
-    const fetchUnreadCount = async () => {
-      try {
-        const { count, error } = await supabase
-          .from('messages')
-          .select('*', { count: 'exact', head: true })
-          .eq('receiver_id', user.id)
-          .eq('read', false)
-
-        if (!error && count !== null) {
-          console.log('📬 Unread messages count:', count, 'for user:', user.id)
-          setUnreadCount(count)
-        } else if (error) {
-          console.error('❌ Error fetching unread count:', error)
-        }
-      } catch (error) {
-        console.error('Error fetching unread count:', error)
-      }
-    }
-
-    fetchUnreadCount()
-
-    // Set up real-time subscription for unread messages
-    console.log('📡 Setting up real-time subscription for receiver_id:', user.id)
-    const channel = supabase
-      .channel('unread-messages')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'messages',
-          filter: `receiver_id=eq.${user.id}`,
-        },
-        (payload) => {
-          console.log('🔔 Unread message change detected:', payload)
-          console.log('Event type:', payload.eventType)
-          console.log('Message data:', payload.new || payload.old)
-          // Refetch count on any change
-          fetchUnreadCount()
-        }
-      )
-      .subscribe((status) => {
-        console.log('📡 Subscription status:', status)
-      })
-
-    return () => {
-      console.log('🔌 Unsubscribing from unread messages')
-      supabase.removeChannel(channel)
-    }
-  }, [user])
 
   const fetchListings = async () => {
     try {
@@ -378,33 +317,6 @@ export default function HomePage() {
           </div>
         )}
       </main>
-
-      {/* Bottom Navigation */}
-      <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t shadow-lg">
-        <div className="container max-w-7xl mx-auto flex items-center justify-around h-16 px-4">
-          <NavItem href="/" icon={Home} label={t('nav.home')} isActive={pathname === '/'} />
-          <NavItem href="/search" icon={Search} label={t('nav.search')} isActive={pathname === '/search'} />
-          <button
-            onClick={() => user ? router.push('/listings/create') : router.push('/auth/login')}
-            className="flex items-center justify-center w-14 h-14 -mt-8 rounded-full bg-gradient-to-br from-primary to-primary/80 shadow-lg hover:shadow-xl transition-all transform hover:scale-105"
-          >
-            <Plus className="h-7 w-7 text-white" strokeWidth={3} />
-          </button>
-          <NavItem 
-            href={user ? '/messages' : '/auth/login'} 
-            icon={MessageCircle} 
-            label={t('nav.messages')} 
-            isActive={pathname === '/messages'}
-            badge={unreadCount}
-          />
-          <NavItem 
-            href={user ? '/profile' : '/auth/login'} 
-            icon={User} 
-            label={t('nav.profile')} 
-            isActive={pathname === '/profile'} 
-          />
-        </div>
-      </nav>
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import './globals.css'
 import { Toaster } from '@/components/ui/sonner'
+import BottomNav from '@/components/BottomNav'
 
 export const metadata = {
   title: "Hidalgo BAzar's - Compra y vende en tu comunidad",
@@ -18,6 +19,7 @@ export default function RootLayout({
       </head>
       <body>
         {children}
+        <BottomNav />
         <Toaster />
       </body>
     </html>

@@ -168,7 +168,7 @@ export default function HomePage() {
       {/* Main Content */}
       <main className="container max-w-7xl mx-auto px-4 py-6 pb-24">
         {/* Search Bar */}
-        <div className="mb-6">
+        <div className="mb-4">
           <div className="relative max-w-2xl mx-auto">
             <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
             <Input
@@ -179,24 +179,65 @@ export default function HomePage() {
               onChange={(e) => setSearchQuery(e.target.value)}
             />
           </div>
-          
-          {/* Quick Search Chips */}
-          {!searchQuery && (
-            <div className="flex flex-wrap gap-2 justify-center mt-4 max-w-2xl mx-auto">
-              {['Laptop', 'Celular', 'Muebles', 'Auto', 'Ropa', 'Electrónica'].map((chip) => (
-                <button
-                  key={chip}
-                  onClick={() => {
-                    setSearchQuery(chip)
-                    router.push(`/search?query=${encodeURIComponent(chip)}`)
-                  }}
-                  className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-full hover:bg-gray-50 hover:border-primary transition-all shadow-sm"
-                >
-                  {chip}
-                </button>
-              ))}
-            </div>
-          )}
+        </div>
+
+        {/* Category Icons Bar - Horizontal Scrollable */}
+        <div className="mb-6 -mx-4 px-4 bg-white shadow-sm border-y border-gray-100">
+          <div 
+            className="flex gap-3 py-3 overflow-x-auto scroll-smooth"
+            style={{ 
+              scrollbarWidth: 'none',
+              msOverflowStyle: 'none',
+              WebkitOverflowScrolling: 'touch'
+            }}
+          >
+            <style jsx>{`
+              div::-webkit-scrollbar {
+                display: none;
+              }
+            `}</style>
+            
+            {/* "Todas" - All categories button */}
+            <button
+              onClick={() => {
+                setSearchQuery('')
+                router.push('/')
+              }}
+              className={`flex-shrink-0 flex flex-col items-center gap-1.5 px-4 py-2 rounded-lg transition-all ${
+                !searchQuery ? 'bg-primary/10 border border-primary/20' : 'hover:bg-gray-50'
+              }`}
+            >
+              <span className="text-2xl">🏪</span>
+              <span className="text-xs font-medium text-gray-700 whitespace-nowrap">Todas</span>
+            </button>
+
+            {[
+              { key: 'electronica', emoji: '📱' },
+              { key: 'ropa', emoji: '👕' },
+              { key: 'muebles', emoji: '🛋️' },
+              { key: 'vehiculos', emoji: '🚗' },
+              { key: 'hogar', emoji: '🏠' },
+              { key: 'deportes', emoji: '⚽' },
+              { key: 'juguetes', emoji: '🧸' },
+              { key: 'mascotas', emoji: '🐾' },
+              { key: 'bebes', emoji: '👶' },
+              { key: 'herramientas', emoji: '🔧' },
+              { key: 'inmuebles', emoji: '🏢' },
+              { key: 'servicios', emoji: '💼' },
+              { key: 'comida', emoji: '🍕' },
+              { key: 'arte', emoji: '🎨' },
+              { key: 'otros', emoji: '📦' }
+            ].map((cat) => (
+              <button
+                key={cat.key}
+                onClick={() => router.push(`/search?category=${cat.key}`)}
+                className="flex-shrink-0 flex flex-col items-center gap-1.5 px-4 py-2 rounded-lg hover:bg-gray-50 transition-all"
+              >
+                <span className="text-2xl">{cat.emoji}</span>
+                <span className="text-xs font-medium text-gray-700 whitespace-nowrap">{t(`listing.categories.${cat.key}`)}</span>
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Listings Grid */}
@@ -338,43 +379,6 @@ export default function HomePage() {
                 </Card>
               )
             })}
-          </div>
-        )}
-
-        {/* Categories Section */}
-        {!loading && filteredListings.length > 0 && (
-          <div className="mt-12">
-            <h2 className="text-lg font-bold mb-4 text-gray-900">Categorías Populares</h2>
-            <div className="grid grid-cols-4 sm:grid-cols-8 gap-3">
-              {[
-                { key: 'electronica', emoji: '📱' },
-                { key: 'ropa', emoji: '👕' },
-                { key: 'muebles', emoji: '🛋️' },
-                { key: 'vehiculos', emoji: '🚗' },
-                { key: 'hogar', emoji: '🏠' },
-                { key: 'deportes', emoji: '⚽' },
-                { key: 'juguetes', emoji: '🧸' },
-                { key: 'mascotas', emoji: '🐾' },
-                { key: 'bebes', emoji: '👶' },
-                { key: 'herramientas', emoji: '🔧' },
-                { key: 'inmuebles', emoji: '🏢' },
-                { key: 'servicios', emoji: '💼' },
-                { key: 'comida', emoji: '🍕' },
-                { key: 'arte', emoji: '🎨' },
-                { key: 'otros', emoji: '📦' }
-              ].map((cat) => (
-                <button
-                  key={cat.key}
-                  onClick={() => router.push(`/search?category=${cat.key}`)}
-                  className="flex flex-col items-center gap-2 p-3 rounded-xl hover:bg-gray-100 transition-colors"
-                >
-                  <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                    <span className="text-2xl">{cat.emoji}</span>
-                  </div>
-                  <span className="text-xs font-medium text-gray-700 capitalize">{t(`listing.categories.${cat.key}`)}</span>
-                </button>
-              ))}
-            </div>
           </div>
         )}
       </main>

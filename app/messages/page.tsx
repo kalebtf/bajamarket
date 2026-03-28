@@ -324,6 +324,23 @@ function MessagesContent() {
       )
       
       console.log('Message sent:', data)
+
+      // Send email notification (async, don't wait for it)
+      try {
+        await fetch('/api/notify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            receiverId: selectedConversation.other_user.id,
+            senderName: user.user_metadata?.name || user.email?.split('@')[0] || 'Un usuario',
+            listingTitle: selectedConversation.listing.title,
+            messageContent: messageToSend,
+          }),
+        })
+      } catch (notifyError) {
+        // Don't fail message send if notification fails
+        console.log('Email notification failed (non-critical):', notifyError)
+      }
     } catch (error: any) {
       console.error('Error sending:', error)
       toast.error('Error al enviar mensaje')

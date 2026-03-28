@@ -12,8 +12,8 @@ export default function BottomNav() {
   const [unreadCount, setUnreadCount] = useState(0)
   const supabase = createClient()
 
-  // Don't show bottom nav on auth pages
-  const hideNav = pathname?.startsWith('/auth')
+  // Don't show bottom nav on auth pages, listing detail pages, or messages page (they have their own layouts)
+  const hideNav = pathname?.startsWith('/auth') || pathname?.startsWith('/listings/') || pathname === '/messages'
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {

@@ -555,9 +555,9 @@ export default function ListingDetailPage() {
         )}
       </main>
 
-      {/* Bottom Action Bar */}
+      {/* Bottom Action Bar - Contact Seller */}
       {!isOwner && listing.users && (
-        <div className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t p-4 shadow-lg">
+        <div className="fixed bottom-0 left-0 right-0 z-[60] bg-white border-t-2 border-gray-200 p-4 shadow-2xl">
           <div className="container max-w-2xl flex gap-3">
             <Button
               size="lg"

@@ -37,9 +37,9 @@ function SearchContent() {
   const [listings, setListings] = useState<Listing[]>([])
   const [loading, setLoading] = useState(true)
   const [filters, setFilters] = useState({
-    category: searchParams?.get('category') || '',
-    city: '',
-    condition: '',
+    category: searchParams?.get('category') || 'all',
+    city: 'all',
+    condition: 'all',
     minPrice: '',
     maxPrice: '',
     sortBy: 'newest',
@@ -69,14 +69,14 @@ function SearchContent() {
         `)
         .eq('status', 'disponible')
 
-      // Apply filters
-      if (filters.category) {
+      // Apply filters (treat "all" as no filter)
+      if (filters.category && filters.category !== 'all') {
         query = query.eq('category', filters.category)
       }
-      if (filters.city) {
+      if (filters.city && filters.city !== 'all') {
         query = query.eq('city', filters.city)
       }
-      if (filters.condition) {
+      if (filters.condition && filters.condition !== 'all') {
         query = query.eq('condition', filters.condition)
       }
       if (filters.minPrice) {
@@ -118,9 +118,9 @@ function SearchContent() {
 
   const resetFilters = () => {
     setFilters({
-      category: '',
-      city: '',
-      condition: '',
+      category: 'all',
+      city: 'all',
+      condition: 'all',
       minPrice: '',
       maxPrice: '',
       sortBy: 'newest',
@@ -167,7 +167,7 @@ function SearchContent() {
                       <SelectValue placeholder="Todas" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">Todas</SelectItem>
+                      <SelectItem value="all">Todas</SelectItem>
                       {CATEGORIES.map((cat) => (
                         <SelectItem key={cat} value={cat}>
                           {t(`listing.categories.${cat}`)}
@@ -188,7 +188,7 @@ function SearchContent() {
                       <SelectValue placeholder="Todas" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">Todas</SelectItem>
+                      <SelectItem value="all">Todas</SelectItem>
                       {CITIES.map((city) => (
                         <SelectItem key={city} value={city}>
                           {t(`listing.cities.${city}`)}
@@ -209,7 +209,7 @@ function SearchContent() {
                       <SelectValue placeholder="Todas" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">Todas</SelectItem>
+                      <SelectItem value="all">Todas</SelectItem>
                       {CONDITIONS.map((cond) => (
                         <SelectItem key={cond} value={cond}>
                           {t(`listing.condition.${cond}`)}

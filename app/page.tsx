@@ -34,6 +34,7 @@ export default function HomePage() {
   const [listings, setListings] = useState<Listing[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
+  const [unreadCount, setUnreadCount] = useState(0)
   const supabase = createClient()
 
   useEffect(() => {
@@ -51,6 +52,55 @@ export default function HomePage() {
   useEffect(() => {
     fetchListings()
   }, [])
+
+  // Fetch and subscribe to unread message count
+  useEffect(() => {
+    if (!user) {
+      setUnreadCount(0)
+      return
+    }
+
+    const fetchUnreadCount = async () => {
+      try {
+        const { count, error } = await supabase
+          .from('messages')
+          .select('*', { count: 'exact', head: true })
+          .eq('receiver_id', user.id)
+          .eq('read', false)
+
+        if (!error && count !== null) {
+          setUnreadCount(count)
+        }
+      } catch (error) {
+        console.error('Error fetching unread count:', error)
+      }
+    }
+
+    fetchUnreadCount()
+
+    // Set up real-time subscription for unread messages
+    const channel = supabase
+      .channel('unread-messages')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'messages',
+          filter: `receiver_id=eq.${user.id}`,
+        },
+        (payload) => {
+          console.log('Unread message change:', payload)
+          // Refetch count on any change
+          fetchUnreadCount()
+        }
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [user])
 
   const fetchListings = async () => {
     try {
@@ -90,14 +140,21 @@ export default function HomePage() {
     listing.category.toLowerCase().includes(searchQuery.toLowerCase())
   )
 
-  const NavItem = ({ href, icon: Icon, label, isActive }: any) => (
+  const NavItem = ({ href, icon: Icon, label, isActive, badge }: any) => (
     <button
       onClick={() => router.push(href)}
-      className={`flex flex-col items-center justify-center gap-1 transition-all ${
+      className={`flex flex-col items-center justify-center gap-1 transition-all relative ${
         isActive ? 'text-primary' : 'text-gray-500 hover:text-gray-700'
       }`}
     >
-      <Icon className={`h-6 w-6 ${isActive ? 'stroke-[2.5]' : 'stroke-2'}`} />
+      <div className="relative">
+        <Icon className={`h-6 w-6 ${isActive ? 'stroke-[2.5]' : 'stroke-2'}`} />
+        {badge && badge > 0 && (
+          <div className="absolute -top-2 -right-2 bg-red-600 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center shadow-lg">
+            {badge > 99 ? '99+' : badge}
+          </div>
+        )}
+      </div>
       <span className={`text-xs ${isActive ? 'font-semibold' : 'font-medium'}`}>{label}</span>
     </button>
   )
@@ -326,7 +383,8 @@ export default function HomePage() {
             href={user ? '/messages' : '/auth/login'} 
             icon={MessageCircle} 
             label={t('nav.messages')} 
-            isActive={pathname === '/messages'} 
+            isActive={pathname === '/messages'}
+            badge={unreadCount}
           />
           <NavItem 
             href={user ? '/profile' : '/auth/login'} 

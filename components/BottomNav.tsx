@@ -18,6 +18,17 @@ export default function BottomNav() {
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null)
+      
+      // Update last_active when user loads any page
+      if (session?.user) {
+        supabase
+          .from('users')
+          .update({ last_active: new Date().toISOString() })
+          .eq('id', session.user.id)
+          .then(({ error }) => {
+            if (error) console.log('Last active update error (non-critical):', error)
+          })
+      }
     })
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {

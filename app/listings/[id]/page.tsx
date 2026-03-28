@@ -52,6 +52,22 @@ interface Listing {
   }
 }
 
+// Helper function for relative time
+const getRelativeTime = (timestamp: string) => {
+  const now = new Date()
+  const then = new Date(timestamp)
+  const diffMs = now.getTime() - then.getTime()
+  const diffMins = Math.floor(diffMs / 60000)
+  const diffHours = Math.floor(diffMs / 3600000)
+  const diffDays = Math.floor(diffMs / 86400000)
+
+  if (diffMins < 1) return 'Hace un momento'
+  if (diffMins < 60) return `Hace ${diffMins} minuto${diffMins > 1 ? 's' : ''}`
+  if (diffHours < 24) return `Hace ${diffHours} hora${diffHours > 1 ? 's' : ''}`
+  if (diffDays < 30) return `Hace ${diffDays} día${diffDays > 1 ? 's' : ''}`
+  return new Date(timestamp).toLocaleDateString('es-MX', { month: 'long', day: 'numeric' })
+}
+
 export default function ListingDetailPage() {
   const t = useTranslations()
   const router = useRouter()
@@ -117,7 +133,7 @@ export default function ListingDetailPage() {
       if (data.user_id) {
         const { data: userData, error: userError } = await supabase
           .from('users')
-          .select('id, name, avatar_url, phone, city')
+          .select('id, name, avatar_url, phone, city, last_active')
           .eq('id', data.user_id)
           .single()
         
@@ -127,6 +143,15 @@ export default function ListingDetailPage() {
       }
       
       setListing(data)
+
+      // Increment view count (fire and forget)
+      supabase
+        .from('listings')
+        .update({ views: (data.views || 0) + 1 })
+        .eq('id', listingId)
+        .then(({ error }) => {
+          if (error) console.log('View count error (non-critical):', error)
+        })
 
       // Fetch other listings from same seller
       if (data.user_id) {
@@ -433,6 +458,30 @@ export default function ListingDetailPage() {
             <span>•</span>
             <span>{t(`listing.condition.${listing.condition}`)}</span>
           </div>
+          <div className="flex items-center gap-4 mt-2 text-sm text-gray-600">
+            <span>📅 Publicado {getRelativeTime(listing.created_at)}</span>
+            <span>•</span>
+            <span>👁 {listing.views || 0} vista{(listing.views || 0) !== 1 ? 's' : ''}</span>
+          </div>
+          
+          {/* Share Button */}
+          <div className="mt-4">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                const shareText = `Mira esto en Hidalgo BAzar's: ${listing.title} - $${listing.price.toLocaleString('es-MX')} MXN - https://bajamarket.vercel.app/listings/${listing.id}`
+                const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`
+                window.open(whatsappUrl, '_blank')
+              }}
+              className="gap-2"
+            >
+              <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
+              </svg>
+              Compartir por WhatsApp
+            </Button>
+          </div>
         </div>
 
         {/* Owner Controls - Status Management & Delete */}
@@ -513,9 +562,30 @@ export default function ListingDetailPage() {
                 <AvatarImage src={listing.users.avatar_url} />
                 <AvatarFallback>{listing.users.name?.[0]?.toUpperCase()}</AvatarFallback>
               </Avatar>
-              <div>
+              <div className="flex-1">
                 <p className="font-semibold">{listing.users.name}</p>
                 <p className="text-sm text-muted-foreground capitalize">{listing.users.city}</p>
+                {listing.users.last_active && (
+                  <p className="text-xs text-gray-500 mt-1">
+                    {(() => {
+                      const lastActive = new Date(listing.users.last_active)
+                      const now = new Date()
+                      const diffMinutes = Math.floor((now.getTime() - lastActive.getTime()) / 60000)
+                      
+                      if (diffMinutes < 5) {
+                        return '🟢 En línea'
+                      } else if (diffMinutes < 60) {
+                        return `Últ. conexión hace ${diffMinutes} min`
+                      } else if (diffMinutes < 1440) {
+                        const hours = Math.floor(diffMinutes / 60)
+                        return `Últ. conexión hace ${hours}h`
+                      } else {
+                        const days = Math.floor(diffMinutes / 1440)
+                        return `Últ. conexión hace ${days}d`
+                      }
+                    })()}
+                  </p>
+                )}
               </div>
             </Link>
           </CardContent>

@@ -277,9 +277,17 @@ export default function HomePage() {
                     }`}>
                       ${listing.price.toLocaleString('es-MX')}
                     </p>
-                    <div className="flex items-center gap-1 text-xs text-gray-500">
-                      <MapPin className="h-3 w-3" />
-                      <span className="capitalize">{listing.city}</span>
+                    <div className="flex items-center justify-between gap-1 text-xs text-gray-500">
+                      <div className="flex items-center gap-1">
+                        <MapPin className="h-3 w-3" />
+                        <span className="capitalize">{listing.city}</span>
+                      </div>
+                      <span className="text-[10px]">
+                        {(() => {
+                          const diffDays = Math.floor((Date.now() - new Date(listing.created_at).getTime()) / 86400000)
+                          return diffDays === 0 ? 'Hoy' : diffDays === 1 ? 'Ayer' : `${diffDays}d`
+                        })()}
+                      </span>
                     </div>
                   </CardContent>
                 </Card>

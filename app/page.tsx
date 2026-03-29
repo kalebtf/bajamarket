@@ -20,6 +20,7 @@ import { Home, Search, Plus, MessageCircle, User, MapPin, ShoppingBag, Heart, Sp
 import Link from 'next/link'
 import Image from 'next/image'
 import { formatCityName } from '@/lib/utils/format'
+import { getDistance, getUserPosition, getListingCoordinates, formatDistance } from '@/lib/utils/geo'
 
 interface Listing {
   id: string
@@ -31,6 +32,9 @@ interface Listing {
   condition: string
   created_at: string
   user_id: string
+  latitude?: number | null
+  longitude?: number | null
+  previous_price?: number | null
   listing_images?: { image_url: string }[]
 }
 
@@ -51,6 +55,9 @@ export default function HomePage() {
   const [loadingMore, setLoadingMore] = useState(false)
   const ITEMS_PER_PAGE = 20
   const supabase = createClient()
+  
+  // User location for distance calculation
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -66,6 +73,21 @@ export default function HomePage() {
 
   useEffect(() => {
     fetchListings()
+  }, [])
+
+  // Try to get user's location for distance calculation
+  useEffect(() => {
+    getUserPosition()
+      .then((position) => {
+        setUserLocation({
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        })
+      })
+      .catch(() => {
+        // Silently fail if user doesn't allow geolocation
+        console.log('Geolocation not available or denied')
+      })
   }, [])
 
   const fetchListings = async (loadMore = false) => {
@@ -454,10 +476,27 @@ export default function HomePage() {
                       )}
                     </div>
                     
-                    {/* Location */}
+                    {/* Location with Distance */}
                     <div className="flex items-center gap-1 text-xs text-gray-500 mb-1.5">
                       <MapPin className="h-3 w-3" />
                       <span>{formatCityName(listing.city)}</span>
+                      {userLocation && (() => {
+                        const coords = getListingCoordinates(listing as any)
+                        if (coords) {
+                          const distance = getDistance(
+                            userLocation.lat,
+                            userLocation.lng,
+                            coords.lat,
+                            coords.lng
+                          )
+                          return (
+                            <span className="text-[10px] text-primary font-medium">
+                              • A {formatDistance(distance)} de ti
+                            </span>
+                          )
+                        }
+                        return null
+                      })()}
                     </div>
                     
                     {/* Category & Date */}

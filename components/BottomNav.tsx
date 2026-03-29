@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { Home, Search, Plus, MessageCircle, User } from 'lucide-react'
+import { Home, Search, Plus, MessageCircle, User, MapPin } from 'lucide-react'
 
 export default function BottomNav() {
   const router = useRouter()
@@ -13,7 +13,7 @@ export default function BottomNav() {
   const supabase = createClient()
 
   // Don't show bottom nav on auth pages, listing detail pages, or messages page (they have their own layouts)
-  const hideNav = pathname?.startsWith('/auth') || pathname?.startsWith('/listings/') || pathname === '/messages'
+  const hideNav = pathname?.startsWith('/auth') || pathname?.startsWith('/listings/') || pathname === '/messages' || pathname === '/map'
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -132,6 +132,12 @@ export default function BottomNav() {
           icon={Search} 
           label="Buscar" 
           isActive={pathname === '/search'} 
+        />
+        <NavItem 
+          href="/map" 
+          icon={MapPin} 
+          label="Mapa" 
+          isActive={pathname === '/map'} 
         />
         <button
           onClick={() => router.push(user ? '/listings/create' : '/auth/login')}

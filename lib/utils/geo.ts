@@ -1,0 +1,127 @@
+// Geolocation utilities for Hidalgo BAzar's
+
+// Default coordinates for Baja California cities
+export const CITY_COORDINATES: Record<string, { lat: number; lng: number }> = {
+  tijuana: { lat: 32.5149, lng: -117.0382 },
+  mexicali: { lat: 32.6245, lng: -115.4523 },
+  ensenada: { lat: 31.8667, lng: -116.5964 },
+  tecate: { lat: 32.5722, lng: -116.6214 },
+  rosarito: { lat: 32.3634, lng: -117.0583 },
+  san_quintin: { lat: 30.5594, lng: -115.9325 },
+  la_paz: { lat: 24.1426, lng: -110.3128 },
+  cabo_san_lucas: { lat: 22.8905, lng: -109.9167 },
+  san_jose_del_cabo: { lat: 23.0598, lng: -109.7005 },
+  todos_santos: { lat: 23.4489, lng: -110.2231 },
+  loreto: { lat: 26.0122, lng: -111.3479 },
+}
+
+// Baja California peninsula center for map default
+export const BAJA_CENTER = { lat: 28.5, lng: -113.5 }
+
+/**
+ * Calculate distance between two coordinates using Haversine formula
+ * @param lat1 Latitude of first point
+ * @param lon1 Longitude of first point
+ * @param lat2 Latitude of second point
+ * @param lon2 Longitude of second point
+ * @returns Distance in kilometers
+ */
+export function getDistance(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number
+): number {
+  const R = 6371 // Earth's radius in kilometers
+  const dLat = toRad(lat2 - lat1)
+  const dLon = toRad(lon2 - lon1)
+  
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) *
+      Math.cos(toRad(lat2)) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2)
+  
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+  const distance = R * c
+  
+  return Math.round(distance * 10) / 10 // Round to 1 decimal
+}
+
+/**
+ * Convert degrees to radians
+ */
+function toRad(degrees: number): number {
+  return degrees * (Math.PI / 180)
+}
+
+/**
+ * Get coordinates for a listing
+ * Returns listing coordinates if available, otherwise city default
+ */
+export function getListingCoordinates(listing: {
+  latitude?: number | null
+  longitude?: number | null
+  city?: string | null
+}): { lat: number; lng: number } | null {
+  // If listing has explicit coordinates, use them
+  if (listing.latitude && listing.longitude) {
+    return { lat: listing.latitude, lng: listing.longitude }
+  }
+  
+  // Otherwise, use city default coordinates
+  if (listing.city) {
+    const cityKey = listing.city.toLowerCase().trim()
+    return CITY_COORDINATES[cityKey] || null
+  }
+  
+  return null
+}
+
+/**
+ * Format distance for display
+ */
+export function formatDistance(distanceKm: number): string {
+  if (distanceKm < 1) {
+    return `${Math.round(distanceKm * 1000)} m`
+  }
+  return `${distanceKm} km`
+}
+
+/**
+ * Get user's current position
+ */
+export function getUserPosition(): Promise<GeolocationPosition> {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error('Geolocation is not supported'))
+      return
+    }
+    
+    navigator.geolocation.getCurrentPosition(resolve, reject, {
+      enableHighAccuracy: true,
+      timeout: 10000,
+      maximumAge: 0,
+    })
+  })
+}
+
+/**
+ * Get category color for map pins
+ */
+export function getCategoryColor(category: string): string {
+  const colors: Record<string, string> = {
+    ropa: '#10b981', // green
+    vehiculos: '#ef4444', // red
+    electronica: '#3b82f6', // blue
+    hogar: '#f59e0b', // amber
+    deportes: '#8b5cf6', // purple
+    juguetes: '#ec4899', // pink
+    libros: '#6366f1', // indigo
+    mascotas: '#14b8a6', // teal
+    otros: '#6b7280', // gray
+  }
+  
+  return colors[category] || colors.otros
+}

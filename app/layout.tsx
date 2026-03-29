@@ -1,4 +1,5 @@
 import './globals.css'
+import 'leaflet/dist/leaflet.css'
 import { Toaster } from '@/components/ui/sonner'
 import BottomNav from '@/components/BottomNav'
 

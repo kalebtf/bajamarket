@@ -11,10 +11,18 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { toast } from 'sonner'
-import { ArrowLeft, Upload, X, ShoppingBag } from 'lucide-react'
+import { ArrowLeft, Upload, X, ShoppingBag, MapPin, Loader2 } from 'lucide-react'
 import Image from 'next/image'
 import { v4 as uuidv4 } from 'uuid'
 import { CATEGORIES, CONDITIONS, STATES, STATE_CITIES } from '@/lib/constants'
+import { getUserPosition } from '@/lib/utils/geo'
+import dynamic from 'next/dynamic'
+
+// Dynamic import for map component (avoid SSR)
+const ListingMap = dynamic(() => import('@/components/ListingMap'), {
+  ssr: false,
+  loading: () => <div className="w-full h-[200px] bg-gray-100 rounded-lg animate-pulse" />,
+})
 
 export default function CreateListingPage() {
   const t = useTranslations()
@@ -34,12 +42,18 @@ export default function CreateListingPage() {
     state: '',
     city: '',
     customCity: '',
+    latitude: null as number | null,
+    longitude: null as number | null,
   })
   const supabase = createClient()
 
   // Available cities based on selected state
   const [availableCities, setAvailableCities] = useState<string[]>([])
   const [showCustomCity, setShowCustomCity] = useState(false)
+  
+  // Geolocation state
+  const [gettingLocation, setGettingLocation] = useState(false)
+  const [showLocationMap, setShowLocationMap] = useState(false)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -168,6 +182,8 @@ export default function CreateListingPage() {
           state: formData.state,
           city: finalCity,
           status: 'disponible',
+          latitude: formData.latitude,
+          longitude: formData.longitude,
         })
         .select()
         .single()
@@ -241,6 +257,34 @@ export default function CreateListingPage() {
     } finally {
       setAIAnalyzing(false)
     }
+  }
+
+  // Geolocation handler
+  const handleGetLocation = async () => {
+    setGettingLocation(true)
+    try {
+      const position = await getUserPosition()
+      setFormData(prev => ({
+        ...prev,
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+      }))
+      setShowLocationMap(true)
+      toast.success('Ubicación obtenida')
+    } catch (error: any) {
+      console.error('Geolocation error:', error)
+      toast.error('No se pudo obtener tu ubicación. Asegúrate de dar permisos.')
+    } finally {
+      setGettingLocation(false)
+    }
+  }
+
+  const handleLocationChange = (lat: number, lng: number) => {
+    setFormData(prev => ({
+      ...prev,
+      latitude: lat,
+      longitude: lng,
+    }))
   }
 
   if (!user) {
@@ -458,6 +502,60 @@ export default function CreateListingPage() {
                   </div>
                 )}
               </div>
+            </CardContent>
+          </Card>
+
+          {/* Location Card */}
+          <Card className="border-0 shadow-md">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <MapPin className="h-5 w-5 text-primary" />
+                Ubicación del producto (opcional)
+              </CardTitle>
+              <p className="text-sm text-gray-600 mt-1">
+                Comparte la ubicación aproximada para que los compradores sepan dónde está el producto
+              </p>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full h-11"
+                onClick={handleGetLocation}
+                disabled={gettingLocation}
+              >
+                {gettingLocation ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Obteniendo ubicación...
+                  </>
+                ) : formData.latitude && formData.longitude ? (
+                  <>
+                    <MapPin className="mr-2 h-4 w-4" />
+                    Actualizar mi ubicación
+                  </>
+                ) : (
+                  <>
+                    <MapPin className="mr-2 h-4 w-4" />
+                    📍 Usar mi ubicación actual
+                  </>
+                )}
+              </Button>
+
+              {formData.latitude && formData.longitude && showLocationMap && (
+                <div className="space-y-2">
+                  <ListingMap
+                    center={[formData.latitude, formData.longitude]}
+                    position={[formData.latitude, formData.longitude]}
+                    height="200px"
+                    draggable={true}
+                    onPositionChange={handleLocationChange}
+                  />
+                  <p className="text-xs text-gray-500 italic">
+                    💡 Arrastra el pin para ajustar la ubicación. La ubicación es aproximada. Los compradores verán la zona, no tu dirección exacta.
+                  </p>
+                </div>
+              )}
             </CardContent>
           </Card>
 

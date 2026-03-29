@@ -31,18 +31,30 @@ import { ArrowLeft, Heart, Share2, MessageCircle, MapPin, Flag, Edit, Trash2 } f
 import Image from 'next/image'
 import Link from 'next/link'
 import { formatCityName } from '@/lib/utils/format'
+import { getDistance, getUserPosition, getListingCoordinates, formatDistance } from '@/lib/utils/geo'
+import dynamic from 'next/dynamic'
+
+// Dynamic import for map component
+const ListingMap = dynamic(() => import('@/components/ListingMap'), {
+  ssr: false,
+  loading: () => <div className="w-full h-[300px] bg-gray-100 rounded-lg animate-pulse" />,
+})
 
 interface Listing {
   id: string
   title: string
   description: string
   price: number
+  previous_price?: number | null
   category: string
   city: string
   status: string
   condition: string
   created_at: string
   user_id: string
+  latitude?: number | null
+  longitude?: number | null
+  views?: number
   listing_images: { image_url: string }[]
   users: {
     id: string
@@ -50,6 +62,9 @@ interface Listing {
     avatar_url: string
     phone: string
     city: string
+    instagram?: string
+    facebook?: string
+    tiktok?: string
   }
 }
 
@@ -83,6 +98,7 @@ export default function ListingDetailPage() {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
   const [showQRDialog, setShowQRDialog] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null)
   const supabase = createClient()
   const listingId = params?.id as string
 
@@ -97,6 +113,20 @@ export default function ListingDetailPage() {
       fetchListing()
     }
   }, [listingId])
+
+  // Get user location for distance calculation
+  useEffect(() => {
+    getUserPosition()
+      .then((position) => {
+        setUserLocation({
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        })
+      })
+      .catch(() => {
+        // Silently fail if user doesn't allow geolocation
+      })
+  }, [])
 
   useEffect(() => {
     if (user && listingId) {
@@ -541,6 +571,38 @@ export default function ListingDetailPage() {
             <span>•</span>
             <span>👁 {listing.views || 0} vista{(listing.views || 0) !== 1 ? 's' : ''}</span>
           </div>
+          
+          {/* Map Section */}
+          {(() => {
+            const coords = getListingCoordinates(listing)
+            if (coords) {
+              return (
+                <div className="mt-4">
+                  <h3 className="text-sm font-semibold text-gray-700 mb-2">Ubicación aproximada</h3>
+                  <ListingMap
+                    center={[coords.lat, coords.lng]}
+                    position={[coords.lat, coords.lng]}
+                    height="300px"
+                    draggable={false}
+                  />
+                  {userLocation && (() => {
+                    const distance = getDistance(
+                      userLocation.lat,
+                      userLocation.lng,
+                      coords.lat,
+                      coords.lng
+                    )
+                    return (
+                      <p className="text-sm text-gray-600 mt-2">
+                        📍 A {formatDistance(distance)} de tu ubicación
+                      </p>
+                    )
+                  })()}
+                </div>
+              )
+            }
+            return null
+          })()}
           
           {/* Share Buttons + QR Code */}
           <div className="mt-4">

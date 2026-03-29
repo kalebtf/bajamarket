@@ -14,6 +14,7 @@ import { ArrowLeft, Search as SearchIcon, SlidersHorizontal, MapPin, ShoppingBag
 import Image from 'next/image'
 import { CATEGORIES, STATES, STATE_CITIES, CONDITIONS } from '@/lib/constants'
 import { formatCityName, formatStateName } from '@/lib/utils/format'
+import { getDistance, getUserPosition, getListingCoordinates, formatDistance } from '@/lib/utils/geo'
 
 interface Listing {
   id: string
@@ -24,6 +25,8 @@ interface Listing {
   status: string
   condition: string
   created_at: string
+  latitude?: number | null
+  longitude?: number | null
   listing_images?: { image_url: string }[]
 }
 
@@ -42,8 +45,10 @@ function SearchContent() {
     minPrice: '',
     maxPrice: '',
     sortBy: 'newest',
+    distance: 'all', // New distance filter
   })
   const [availableCities, setAvailableCities] = useState<string[]>([])
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null)
   const supabase = createClient()
 
   // Update available cities when state changes
@@ -74,6 +79,20 @@ function SearchContent() {
   useEffect(() => {
     fetchListings()
   }, [filters, searchQuery])
+
+  // Get user location for distance filtering
+  useEffect(() => {
+    getUserPosition()
+      .then((position) => {
+        setUserLocation({
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        })
+      })
+      .catch(() => {
+        // Silently fail
+      })
+  }, [])
 
   const fetchListings = async () => {
     try {
@@ -137,17 +156,40 @@ function SearchContent() {
     }
   }
 
-  // No longer need client-side filtering since we're doing it in the query
-  const filteredListings = listings
+  // Apply client-side distance filtering
+  const filteredListings = listings.filter((listing) => {
+    // If no distance filter or no user location, show all
+    if (filters.distance === 'all' || !userLocation) {
+      return true
+    }
+    
+    const coords = getListingCoordinates(listing)
+    if (!coords) {
+      return true // Show listings without coordinates
+    }
+    
+    const distance = getDistance(
+      userLocation.lat,
+      userLocation.lng,
+      coords.lat,
+      coords.lng
+    )
+    
+    // Parse distance filter (e.g., "5", "10", "25", "50")
+    const maxDistance = parseFloat(filters.distance)
+    return distance <= maxDistance
+  })
 
   const resetFilters = () => {
     setFilters({
       category: 'all',
+      state: 'all',
       city: 'all',
       condition: 'all',
       minPrice: '',
       maxPrice: '',
       sortBy: 'newest',
+      distance: 'all',
     })
   }
 
@@ -270,6 +312,28 @@ function SearchContent() {
                   </Select>
                 </div>
 
+                {/* Distance Filter - Only show if user has allowed geolocation */}
+                {userLocation && (
+                  <div className="space-y-2">
+                    <Label>Distancia</Label>
+                    <Select
+                      value={filters.distance}
+                      onValueChange={(value) => setFilters({ ...filters, distance: value })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Cualquier distancia" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">Cualquier distancia</SelectItem>
+                        <SelectItem value="5">Menos de 5 km</SelectItem>
+                        <SelectItem value="10">Menos de 10 km</SelectItem>
+                        <SelectItem value="25">Menos de 25 km</SelectItem>
+                        <SelectItem value="50">Menos de 50 km</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+
                 {/* Price Range */}
                 <div className="space-y-2">
                   <Label>Rango de Precio (MXN)</Label>
@@ -378,6 +442,23 @@ function SearchContent() {
                   <div className="flex items-center gap-1 text-xs text-gray-500">
                     <MapPin className="h-3 w-3" />
                     <span>{formatCityName(listing.city)}</span>
+                    {userLocation && (() => {
+                      const coords = getListingCoordinates(listing)
+                      if (coords) {
+                        const distance = getDistance(
+                          userLocation.lat,
+                          userLocation.lng,
+                          coords.lat,
+                          coords.lng
+                        )
+                        return (
+                          <span className="text-[10px] text-primary font-medium">
+                            • A {formatDistance(distance)}
+                          </span>
+                        )
+                      }
+                      return null
+                    })()}
                   </div>
                 </CardContent>
               </Card>

@@ -19,6 +19,7 @@ import { toast } from 'sonner'
 import { Home, Search, Plus, MessageCircle, User, MapPin, ShoppingBag, Heart, Sparkles } from 'lucide-react'
 import Link from 'next/link'
 import Image from 'next/image'
+import { formatCityName } from '@/lib/utils/format'
 
 interface Listing {
   id: string
@@ -429,7 +430,7 @@ export default function HomePage() {
                     {/* Location */}
                     <div className="flex items-center gap-1 text-xs text-gray-500 mb-1.5">
                       <MapPin className="h-3 w-3" />
-                      <span className="capitalize">{listing.city}</span>
+                      <span>{formatCityName(listing.city)}</span>
                     </div>
                     
                     {/* Category & Date */}

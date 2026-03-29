@@ -30,6 +30,7 @@ import { toast } from 'sonner'
 import { ArrowLeft, Heart, Share2, MessageCircle, MapPin, Flag, Edit, Trash2 } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { formatCityName } from '@/lib/utils/format'
 
 interface Listing {
   id: string
@@ -528,7 +529,7 @@ export default function ListingDetailPage() {
           <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
             <span className="flex items-center gap-1">
               <MapPin className="h-4 w-4" />
-              {t(`listing.cities.${listing.city}`)}
+              {formatCityName(listing.city)}
             </span>
             <span>•</span>
             <span>{t(`listing.categories.${listing.category}`)}</span>

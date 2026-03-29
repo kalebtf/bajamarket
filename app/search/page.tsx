@@ -12,7 +12,8 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/co
 import { Label } from '@/components/ui/label'
 import { ArrowLeft, Search as SearchIcon, SlidersHorizontal, MapPin, ShoppingBag } from 'lucide-react'
 import Image from 'next/image'
-import { CATEGORIES, CITIES, CONDITIONS } from '@/lib/constants'
+import { CATEGORIES, STATES, STATE_CITIES, CONDITIONS } from '@/lib/constants'
+import { formatCityName, formatStateName } from '@/lib/utils/format'
 
 interface Listing {
   id: string
@@ -35,13 +36,27 @@ function SearchContent() {
   const [loading, setLoading] = useState(true)
   const [filters, setFilters] = useState({
     category: searchParams?.get('category') || 'all',
+    state: 'all',
     city: 'all',
     condition: 'all',
     minPrice: '',
     maxPrice: '',
     sortBy: 'newest',
   })
+  const [availableCities, setAvailableCities] = useState<string[]>([])
   const supabase = createClient()
+
+  // Update available cities when state changes
+  useEffect(() => {
+    if (filters.state && filters.state !== 'all') {
+      const cities = STATE_CITIES[filters.state] || []
+      setAvailableCities(cities)
+      // Reset city when state changes
+      setFilters(prev => ({ ...prev, city: 'all' }))
+    } else {
+      setAvailableCities([])
+    }
+  }, [filters.state])
 
   useEffect(() => {
     // Update category from URL params
@@ -79,6 +94,9 @@ function SearchContent() {
       // Apply filters (treat "all" as no filter)
       if (filters.category && filters.category !== 'all') {
         query = query.eq('category', filters.category)
+      }
+      if (filters.state && filters.state !== 'all') {
+        query = query.eq('state', filters.state)
       }
       if (filters.city && filters.city !== 'all') {
         query = query.eq('city', filters.city)
@@ -180,25 +198,52 @@ function SearchContent() {
                   </Select>
                 </div>
 
-                {/* City */}
+                {/* State */}
                 <div className="space-y-2">
-                  <Label>{t('common.city')}</Label>
+                  <Label>Estado</Label>
                   <Select
-                    value={filters.city}
-                    onValueChange={(value) => setFilters({ ...filters, city: value })}
+                    value={filters.state}
+                    onValueChange={(value) => setFilters({ ...filters, state: value })}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Todas" />
+                      <SelectValue placeholder="Todos" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">Todas</SelectItem>
-                      {CITIES.map((city) => (
-                        <SelectItem key={city} value={city}>
-                          {t(`listing.cities.${city}`)}
+                      <SelectItem value="all">Todos</SelectItem>
+                      {STATES.map((state) => (
+                        <SelectItem key={state} value={state}>
+                          {formatStateName(state)}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
+                </div>
+
+                {/* City */}
+                <div className="space-y-2">
+                  <Label>Ciudad</Label>
+                  {filters.state && filters.state !== 'all' ? (
+                    <Select
+                      value={filters.city}
+                      onValueChange={(value) => setFilters({ ...filters, city: value })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Todas" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">Todas</SelectItem>
+                        {availableCities.map((city) => (
+                          <SelectItem key={city} value={city}>
+                            {formatCityName(city)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <div className="h-10 rounded-md border border-gray-300 bg-gray-50 flex items-center px-3 text-sm text-gray-500">
+                      Primero selecciona un estado
+                    </div>
+                  )}
                 </div>
 
                 {/* Condition */}
@@ -329,7 +374,7 @@ function SearchContent() {
                   </p>
                   <div className="flex items-center gap-1 text-xs text-gray-500">
                     <MapPin className="h-3 w-3" />
-                    <span className="capitalize">{listing.city}</span>
+                    <span>{formatCityName(listing.city)}</span>
                   </div>
                 </CardContent>
               </Card>

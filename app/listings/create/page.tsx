@@ -209,13 +209,11 @@ export default function CreateListingPage() {
     setAIAnalyzing(true)
 
     try {
-      // Use the first image
-      const imageUrl = imagePreviews[0]
-      
+      // Send ALL image URLs
       const response = await fetch('/api/ai-autofill', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ imageUrl }),
+        body: JSON.stringify({ imageUrls: imagePreviews }),
       })
 
       const result = await response.json()
@@ -223,6 +221,8 @@ export default function CreateListingPage() {
       if (!response.ok) {
         throw new Error(result.error || 'Error al analizar la imagen')
       }
+
+      console.log('✅ AI analysis result:', result.data)
 
       // Auto-fill form fields
       setFormData(prev => ({

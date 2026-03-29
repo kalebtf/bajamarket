@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { ArrowLeft, MapPin, ShoppingBag, User } from 'lucide-react'
 import Image from 'next/image'
+import { formatCityName } from '@/lib/utils/format'
 
 interface Listing {
   id: string
@@ -183,7 +184,7 @@ export default function PublicProfilePage({ params }: { params: { id: string } }
                 {profile.city && (
                   <div className="flex items-center justify-center sm:justify-start gap-2 text-muted-foreground mb-2">
                     <MapPin className="h-4 w-4" />
-                    <span className="capitalize">{profile.city}</span>
+                    <span>{formatCityName(profile.city)}</span>
                   </div>
                 )}
                 

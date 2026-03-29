@@ -8,49 +8,52 @@ export async function POST(request: NextRequest) {
       apiKey: process.env.OPENAI_API_KEY,
     })
 
-    const { imageUrl } = await request.json()
+    const { imageUrls } = await request.json()
 
-    if (!imageUrl) {
-      return NextResponse.json({ error: 'Image URL is required' }, { status: 400 })
+    if (!imageUrls || !Array.isArray(imageUrls) || imageUrls.length === 0) {
+      return NextResponse.json({ error: 'At least one image URL is required' }, { status: 400 })
     }
 
-    // Use OpenAI Vision to analyze the image
+    console.log(`🖼️ Analyzing ${imageUrls.length} image(s)...`)
+
+    // Prepare content array with text and all images
+    const contentArray: any[] = [
+      {
+        type: 'text',
+        text: 'Analyze ALL the images provided. If they show the same product from different angles, write a detailed description covering all views. If they show different products, describe each one and suggest a group title. Provide details in Spanish.',
+      }
+    ]
+
+    // Add all images to the content array
+    imageUrls.forEach((url: string) => {
+      contentArray.push({
+        type: 'image_url',
+        image_url: { url },
+      })
+    })
+
+    // Use OpenAI Vision to analyze the images
     const completion = await openai.chat.completions.create({
       model: 'gpt-4o-mini',
       messages: [
         {
           role: 'system',
           content: `You are a helpful assistant that analyzes product images for a Mexican marketplace app.
-Analyze the image and return ONLY valid JSON with:
+Analyze ALL images and return ONLY valid JSON with:
 - title: A short, descriptive title in Spanish (max 60 characters)
-- description: A detailed description in Spanish (2-3 sentences)
+- description: A detailed description in Spanish covering all images (2-4 sentences)
 - category: one of (electronica, ropa, muebles, vehiculos, hogar, deportes, juguetes, mascotas, bebes, herramientas, inmuebles, servicios, comida, arte, otros)
 - condition: one of (nuevo, usado, como_nuevo)
 - suggestedPrice: estimated price in Mexican Pesos (MXN)
-
-Examples:
-Image of laptop -> {"title": "Laptop HP negra", "description": "Laptop en buen estado, funciona perfectamente. Incluye cargador.", "category": "electronica", "condition": "usado", "suggestedPrice": 5000}
-Image of shoes -> {"title": "Zapatos deportivos Nike", "description": "Tenis Nike originales en excelente estado. Talla 9. Poco uso.", "category": "ropa", "condition": "como_nuevo", "suggestedPrice": 800}
 
 Return ONLY the JSON object, nothing else.`,
         },
         {
           role: 'user',
-          content: [
-            {
-              type: 'text',
-              text: 'Analyze this product image and provide details in Spanish',
-            },
-            {
-              type: 'image_url',
-              image_url: {
-                url: imageUrl,
-              },
-            },
-          ],
+          content: contentArray,
         },
       ],
-      max_tokens: 500,
+      max_tokens: 600,
       temperature: 0.5,
     })
 

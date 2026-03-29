@@ -279,8 +279,9 @@ export default function ProfileSettingsPage() {
                   value={formData.instagram}
                   onChange={(e) => setFormData({ ...formData, instagram: e.target.value })}
                   className="h-11"
-                  placeholder="@tuusuario"
+                  placeholder="@tu_usuario_de_instagram"
                 />
+                <p className="text-xs text-gray-500">Solo tu nombre de usuario, sin el link completo</p>
               </div>
 
               <div className="space-y-2">
@@ -290,8 +291,9 @@ export default function ProfileSettingsPage() {
                   value={formData.facebook}
                   onChange={(e) => setFormData({ ...formData, facebook: e.target.value })}
                   className="h-11"
-                  placeholder="https://facebook.com/tuusuario"
+                  placeholder="facebook.com/tu.perfil"
                 />
+                <p className="text-xs text-gray-500">Tu URL de Facebook o nombre de usuario</p>
               </div>
 
               <div className="space-y-2">
@@ -301,8 +303,9 @@ export default function ProfileSettingsPage() {
                   value={formData.tiktok}
                   onChange={(e) => setFormData({ ...formData, tiktok: e.target.value })}
                   className="h-11"
-                  placeholder="@tuusuario"
+                  placeholder="@tu_usuario_de_tiktok"
                 />
+                <p className="text-xs text-gray-500">Solo tu nombre de usuario, sin el link completo</p>
               </div>
             </CardContent>
           </Card>

@@ -156,6 +156,43 @@ export default function CreateListingPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+
+    // Form validation with friendly Spanish messages
+    if (images.length === 0) {
+      toast.error('📸 Agrega al menos una foto de tu producto')
+      return
+    }
+
+    if (!formData.title.trim()) {
+      toast.error('✏️ Escribe un título para tu producto')
+      document.getElementById('title-input')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      return
+    }
+
+    if (!formData.price || parseFloat(formData.price) <=0) {
+      toast.error('💰 Ingresa un precio válido')
+      document.getElementById('price-input')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      return
+    }
+
+    if (!formData.category) {
+      toast.error('🏷️ Selecciona una categoría')
+      document.getElementById('category-select')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      return
+    }
+
+    if (!formData.state) {
+      toast.error('📍 Selecciona un estado')
+      document.getElementById('state-select')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      return
+    }
+
+    if (!formData.city && !formData.customCity) {
+      toast.error('📍 Selecciona una ciudad')
+      document.getElementById('city-select')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      return
+    }
+
     setLoading(true)
 
     try {
@@ -215,6 +252,54 @@ export default function CreateListingPage() {
     }
   }
 
+  // Image compression helper
+  const compressImage = (file: File, maxWidth = 800, maxHeight = 800, quality = 0.8): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.readAsDataURL(file)
+      reader.onload = (event) => {
+        const img = new Image()
+        img.src = event.target?.result as string
+        img.onload = () => {
+          const canvas = document.createElement('canvas')
+          let width = img.width
+          let height = img.height
+
+          // Calculate new dimensions
+          if (width > height) {
+            if (width > maxWidth) {
+              height = (height * maxWidth) / width
+              width = maxWidth
+            }
+          } else {
+            if (height > maxHeight) {
+              width = (width * maxHeight) / height
+              height = maxHeight
+            }
+          }
+
+          canvas.width = width
+          canvas.height = height
+
+          const ctx = canvas.getContext('2d')
+          ctx?.drawImage(img, 0, 0, width, height)
+
+          // Convert to base64
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', quality)
+          resolve(compressedDataUrl)
+        }
+        img.onerror = reject
+      }
+      reader.onerror = reject
+    })
+  }
+
+  // Check base64 size in MB
+  const getBase64SizeMB = (base64: string): number => {
+    const sizeInBytes = (base64.length * 3) / 4
+    return sizeInBytes / (1024 * 1024)
+  }
+
   // AI Autofill handler
   const handleAIAutofill = async () => {
     if (images.length === 0) {
@@ -225,11 +310,39 @@ export default function CreateListingPage() {
     setAIAnalyzing(true)
 
     try {
-      // Send ALL image URLs
+      toast.info('Analizando imágenes...')
+      
+      // Compress images before sending
+      const compressedImages: string[] = []
+      
+      // Limit to first 2 images to avoid payload issues
+      const imagesToProcess = images.slice(0, 2)
+      
+      for (const image of imagesToProcess) {
+        try {
+          const compressed = await compressImage(image, 800, 800, 0.7)
+          const sizeMB = getBase64SizeMB(compressed)
+          
+          // If still too large, compress more
+          if (sizeMB > 1) {
+            const moreCompressed = await compressImage(image, 600, 600, 0.6)
+            compressedImages.push(moreCompressed)
+          } else {
+            compressedImages.push(compressed)
+          }
+        } catch (error) {
+          console.error('Error compressing image:', error)
+        }
+      }
+
+      // If no images were compressed successfully, use first original (but only first one)
+      const imagesToSend = compressedImages.length > 0 ? compressedImages : [imagePreviews[0]]
+
+      // Send compressed images
       const response = await fetch('/api/ai-autofill', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ imageUrls: imagePreviews }),
+        body: JSON.stringify({ imageUrls: imagesToSend }),
       })
 
       const result = await response.json()
@@ -253,7 +366,11 @@ export default function CreateListingPage() {
       toast.success('¡Formulario completado con IA!')
     } catch (error: any) {
       console.error('AI Autofill Error:', error)
-      toast.error(error.message || 'Error al analizar la imagen')
+      if (error.message?.includes('413') || error.message?.includes('Too Large') || error.message?.includes('Content Too Large')) {
+        toast.error('No se pudo analizar las imágenes. Intenta con fotos más pequeñas.')
+      } else {
+        toast.error(error.message || 'Error al analizar las imágenes')
+      }
     } finally {
       setAIAnalyzing(false)
     }
@@ -263,9 +380,6 @@ export default function CreateListingPage() {
   const handleGetLocation = async () => {
     setGettingLocation(true)
     try {
-      // Show friendly explanation
-      toast.info('Necesitamos tu ubicación para mostrar qué tan cerca están los productos de ti')
-      
       const position = await getUserPosition()
       setFormData(prev => ({
         ...prev,
@@ -276,8 +390,8 @@ export default function CreateListingPage() {
       toast.success('Ubicación obtenida')
     } catch (error: any) {
       console.error('Geolocation error:', error)
-      // Friendly error message
-      toast.info('Ubicación no disponible. Puedes seleccionar tu ubicación en el mapa o elegir una ciudad.')
+      // Friendly info message, not scary error
+      toast.info('Para usar tu ubicación, habilita los permisos de ubicación en tu navegador. También puedes seleccionar tu ciudad en el mapa.')
       // Still show the map so user can select manually
       setShowLocationMap(true)
       // Set to Baja center as default
@@ -392,7 +506,7 @@ export default function CreateListingPage() {
               <div className="space-y-2">
                 <Label htmlFor="title" className="text-sm font-semibold">Título *</Label>
                 <Input
-                  id="title"
+                  id="title-input"
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                   required
@@ -417,7 +531,7 @@ export default function CreateListingPage() {
                 <div className="space-y-2">
                   <Label htmlFor="price" className="text-sm font-semibold">Precio (MXN) *</Label>
                   <Input
-                    id="price"
+                    id="price-input"
                     type="number"
                     step="0.01"
                     min="0"
@@ -449,7 +563,7 @@ export default function CreateListingPage() {
               <div className="space-y-2">
                 <Label htmlFor="category" className="text-sm font-semibold">Categoría *</Label>
                 <Select value={formData.category} onValueChange={(value) => setFormData({ ...formData, category: value })} required>
-                  <SelectTrigger className="h-11">
+                  <SelectTrigger id="category-select" className="h-11">
                     <SelectValue placeholder="Selecciona una categoría" />
                   </SelectTrigger>
                   <SelectContent>

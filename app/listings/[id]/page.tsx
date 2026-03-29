@@ -609,21 +609,6 @@ export default function ListingDetailPage() {
             }
             return null
           })()}
-                      userLocation.lng,
-                      coords.lat,
-                      coords.lng
-                    )
-                    return (
-                      <p className="text-sm text-gray-600 mt-2">
-                        📍 A {formatDistance(distance)} de tu ubicación
-                      </p>
-                    )
-                  })()}
-                </div>
-              )
-            }
-            return null
-          })()}
           
           {/* Share Buttons + QR Code */}
           <div className="mt-4">

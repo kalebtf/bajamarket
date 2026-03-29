@@ -82,7 +82,7 @@ export default function MapView({
         <MapController center={center} />
         
         {listings.map((listing) => {
-          const coords = getListingCoordinates(listing)
+          const coords = getListingCoordinates(listing, true) // Add offset for map display
           if (!coords) return null
 
           const categoryColor = getCategoryColor(listing.category)

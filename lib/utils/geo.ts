@@ -58,25 +58,70 @@ function toRad(degrees: number): number {
 
 /**
  * Get coordinates for a listing
- * Returns listing coordinates if available, otherwise city default
+ * Returns listing coordinates if available, otherwise city default with small random offset
+ * @param listing Listing object with coordinates and city
+ * @param addOffset If true, adds small random offset to city defaults (for map display)
  */
-export function getListingCoordinates(listing: {
-  latitude?: number | null
-  longitude?: number | null
-  city?: string | null
-}): { lat: number; lng: number } | null {
-  // If listing has explicit coordinates, use them
+export function getListingCoordinates(
+  listing: {
+    id?: string
+    latitude?: number | null
+    longitude?: number | null
+    city?: string | null
+  },
+  addOffset = false
+): { lat: number; lng: number; isApproximate: boolean } | null {
+  // If listing has explicit coordinates, use them (exact location)
   if (listing.latitude && listing.longitude) {
-    return { lat: listing.latitude, lng: listing.longitude }
+    return { lat: listing.latitude, lng: listing.longitude, isApproximate: false }
   }
   
   // Otherwise, use city default coordinates
   if (listing.city) {
     const cityKey = listing.city.toLowerCase().trim()
-    return CITY_COORDINATES[cityKey] || null
+    const cityCoords = CITY_COORDINATES[cityKey]
+    
+    if (cityCoords) {
+      if (addOffset) {
+        // Add small random offset so listings don't stack on the same point
+        // Creates a ~1km spread around the city center
+        // Use listing ID as seed for consistent positioning (same listing = same position)
+        const seed = listing.id ? hashString(listing.id) : Math.random()
+        const offsetLat = (seededRandom(seed) - 0.5) * 0.02
+        const offsetLng = (seededRandom(seed + 1) - 0.5) * 0.02
+        
+        return {
+          lat: cityCoords.lat + offsetLat,
+          lng: cityCoords.lng + offsetLng,
+          isApproximate: true
+        }
+      }
+      return { ...cityCoords, isApproximate: true }
+    }
   }
   
   return null
+}
+
+/**
+ * Simple hash function to convert string to number (for seeding random)
+ */
+function hashString(str: string): number {
+  let hash = 0
+  for (let i = 0; i < str.length; i++) {
+    const char = str.charCodeAt(i)
+    hash = ((hash << 5) - hash) + char
+    hash = hash & hash // Convert to 32bit integer
+  }
+  return Math.abs(hash) / 2147483647 // Normalize to 0-1
+}
+
+/**
+ * Seeded random number generator (simple LCG)
+ */
+function seededRandom(seed: number): number {
+  const x = Math.sin(seed) * 10000
+  return x - Math.floor(x)
 }
 
 /**

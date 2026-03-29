@@ -576,9 +576,15 @@ export default function ListingDetailPage() {
           {(() => {
             const coords = getListingCoordinates(listing)
             if (coords) {
+              // Determine if location is exact or approximate
+              const isExactLocation = listing.latitude && listing.longitude
+              const locationLabel = isExactLocation 
+                ? "📍 Ubicación del vendedor" 
+                : `📍 Ubicación aproximada (zona de ${formatCityName(listing.city)})`
+              
               return (
                 <div className="mt-4">
-                  <h3 className="text-sm font-semibold text-gray-700 mb-2">Ubicación aproximada</h3>
+                  <h3 className="text-sm font-semibold text-gray-700 mb-2">{locationLabel}</h3>
                   <ListingMap
                     center={[coords.lat, coords.lng]}
                     position={[coords.lat, coords.lng]}
@@ -588,6 +594,21 @@ export default function ListingDetailPage() {
                   {userLocation && (() => {
                     const distance = getDistance(
                       userLocation.lat,
+                      userLocation.lng,
+                      coords.lat,
+                      coords.lng
+                    )
+                    return (
+                      <p className="text-sm text-gray-600 mt-2">
+                        📍 A {formatDistance(distance)} de tu ubicación
+                      </p>
+                    )
+                  })()}
+                </div>
+              )
+            }
+            return null
+          })()}
                       userLocation.lng,
                       coords.lat,
                       coords.lng

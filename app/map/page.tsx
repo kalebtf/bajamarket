@@ -78,7 +78,7 @@ export default function MapPage() {
             Mapa de Productos
           </h1>
           <p className="text-sm text-gray-600">
-            {listings.length} productos en Baja California
+            {listings.length} productos disponibles
           </p>
         </div>
       </div>

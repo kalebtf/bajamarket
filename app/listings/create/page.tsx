@@ -15,7 +15,7 @@ import { ArrowLeft, Upload, X, ShoppingBag, MapPin, Loader2 } from 'lucide-react
 import Image from 'next/image'
 import { v4 as uuidv4 } from 'uuid'
 import { CATEGORIES, CONDITIONS, STATES, STATE_CITIES } from '@/lib/constants'
-import { getUserPosition } from '@/lib/utils/geo'
+import { getUserPosition, CITY_COORDINATES, BAJA_CENTER } from '@/lib/utils/geo'
 import dynamic from 'next/dynamic'
 
 // Dynamic import for map component (avoid SSR)
@@ -263,6 +263,9 @@ export default function CreateListingPage() {
   const handleGetLocation = async () => {
     setGettingLocation(true)
     try {
+      // Show friendly explanation
+      toast.info('Necesitamos tu ubicación para mostrar qué tan cerca están los productos de ti')
+      
       const position = await getUserPosition()
       setFormData(prev => ({
         ...prev,
@@ -273,7 +276,16 @@ export default function CreateListingPage() {
       toast.success('Ubicación obtenida')
     } catch (error: any) {
       console.error('Geolocation error:', error)
-      toast.error('No se pudo obtener tu ubicación. Asegúrate de dar permisos.')
+      // Friendly error message
+      toast.info('Ubicación no disponible. Puedes seleccionar tu ubicación en el mapa o elegir una ciudad.')
+      // Still show the map so user can select manually
+      setShowLocationMap(true)
+      // Set to Baja center as default
+      setFormData(prev => ({
+        ...prev,
+        latitude: BAJA_CENTER.lat,
+        longitude: BAJA_CENTER.lng,
+      }))
     } finally {
       setGettingLocation(false)
     }
@@ -285,6 +297,18 @@ export default function CreateListingPage() {
       latitude: lat,
       longitude: lng,
     }))
+  }
+
+  const handleCitySelect = (cityKey: string) => {
+    const coords = CITY_COORDINATES[cityKey]
+    if (coords) {
+      setFormData(prev => ({
+        ...prev,
+        latitude: coords.lat,
+        longitude: coords.lng,
+      }))
+      setShowLocationMap(true)
+    }
   }
 
   if (!user) {
@@ -543,11 +567,14 @@ export default function CreateListingPage() {
               </Button>
 
               {formData.latitude && formData.longitude && showLocationMap && (
-                <div className="space-y-2">
+                <div className="space-y-3">
+                  <p className="text-sm text-gray-700 font-medium">
+                    Haz clic en el mapa para seleccionar la ubicación de tu producto
+                  </p>
                   <ListingMap
                     center={[formData.latitude, formData.longitude]}
                     position={[formData.latitude, formData.longitude]}
-                    height="200px"
+                    height="250px"
                     draggable={true}
                     onPositionChange={handleLocationChange}
                   />
@@ -556,6 +583,29 @@ export default function CreateListingPage() {
                   </p>
                 </div>
               )}
+
+              {/* City Selector Fallback */}
+              <div className="space-y-2">
+                <Label className="text-sm text-gray-700">O selecciona una ciudad:</Label>
+                <Select onValueChange={handleCitySelect}>
+                  <SelectTrigger className="h-11">
+                    <SelectValue placeholder="Selecciona tu ciudad" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="tijuana">Tijuana</SelectItem>
+                    <SelectItem value="mexicali">Mexicali</SelectItem>
+                    <SelectItem value="ensenada">Ensenada</SelectItem>
+                    <SelectItem value="tecate">Tecate</SelectItem>
+                    <SelectItem value="rosarito">Rosarito</SelectItem>
+                    <SelectItem value="san_quintin">San Quintín</SelectItem>
+                    <SelectItem value="la_paz">La Paz</SelectItem>
+                    <SelectItem value="cabo_san_lucas">Cabo San Lucas</SelectItem>
+                    <SelectItem value="san_jose_del_cabo">San José del Cabo</SelectItem>
+                    <SelectItem value="todos_santos">Todos Santos</SelectItem>
+                    <SelectItem value="loreto">Loreto</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </CardContent>
           </Card>
 

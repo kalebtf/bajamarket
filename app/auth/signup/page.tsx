@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from '@/lib/translations'
 import { createClient } from '@/lib/supabase/client'
@@ -13,8 +13,8 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { toast } from 'sonner'
 import Link from 'next/link'
 import { CheckCircle2, Eye, EyeOff } from 'lucide-react'
-
-const CITIES = ['tijuana', 'ensenada', 'rosarito', 'mexicali', 'tecate']
+import { STATES, STATE_CITIES } from '@/lib/constants'
+import { formatCityName, formatStateName } from '@/lib/utils/format'
 
 export default function SignUpPage() {
   const t = useTranslations()
@@ -24,14 +24,31 @@ export default function SignUpPage() {
     password: '',
     confirmPassword: '',
     name: '',
+    state: '',
     city: '',
+    customCity: '',
     phone: '',
   })
   const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [showConfirmation, setShowConfirmation] = useState(false)
+  const [availableCities, setAvailableCities] = useState<string[]>([])
+  const [showCustomCity, setShowCustomCity] = useState(false)
   const supabase = createClient()
+
+  // Update available cities when state changes
+  useEffect(() => {
+    if (formData.state) {
+      const cities = STATE_CITIES[formData.state] || []
+      setAvailableCities(cities)
+      // Reset city when state changes
+      setFormData(prev => ({ ...prev, city: '', customCity: '' }))
+      setShowCustomCity(false)
+    } else {
+      setAvailableCities([])
+    }
+  }, [formData.state])
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -47,6 +64,16 @@ export default function SignUpPage() {
       return
     }
 
+    // Determine final city value (custom or selected)
+    const finalCity = showCustomCity && formData.customCity 
+      ? formData.customCity.toLowerCase().trim().replace(/\s+/g, '_')
+      : formData.city
+
+    if (!finalCity) {
+      toast.error('Debes seleccionar o escribir una ciudad')
+      return
+    }
+
     setLoading(true)
 
     try {
@@ -56,7 +83,7 @@ export default function SignUpPage() {
         options: {
           data: {
             name: formData.name,
-            city: formData.city,
+            city: finalCity,
             phone: formData.phone,
           },
         },
@@ -215,21 +242,74 @@ export default function SignUpPage() {
                 <p className="text-xs text-red-500">Las contraseñas no coinciden</p>
               )}
             </div>
+            
+            {/* State */}
             <div className="space-y-2">
-              <Label htmlFor="city" className="text-sm font-semibold">{t('common.city')}</Label>
-              <Select value={formData.city} onValueChange={(value) => setFormData({ ...formData, city: value })} required>
+              <Label htmlFor="state" className="text-sm font-semibold">Estado</Label>
+              <Select value={formData.state} onValueChange={(value) => setFormData({ ...formData, state: value })} required>
                 <SelectTrigger className="h-11">
-                  <SelectValue placeholder="Selecciona tu ciudad" />
+                  <SelectValue placeholder="Selecciona tu estado" />
                 </SelectTrigger>
                 <SelectContent>
-                  {CITIES.map((city) => (
-                    <SelectItem key={city} value={city} className="capitalize">
-                      {t(`listing.cities.${city}`)}
+                  {STATES.map((state) => (
+                    <SelectItem key={state} value={state}>
+                      {formatStateName(state)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
+
+            {/* City */}
+            <div className="space-y-2">
+              <Label htmlFor="city" className="text-sm font-semibold">Ciudad/Municipio</Label>
+              {formData.state ? (
+                <>
+                  <Select 
+                    value={showCustomCity ? 'otra' : formData.city} 
+                    onValueChange={(value) => {
+                      if (value === 'otra') {
+                        setShowCustomCity(true)
+                        setFormData({ ...formData, city: '' })
+                      } else {
+                        setShowCustomCity(false)
+                        setFormData({ ...formData, city: value, customCity: '' })
+                      }
+                    }} 
+                    required={!showCustomCity}
+                  >
+                    <SelectTrigger className="h-11">
+                      <SelectValue placeholder="Selecciona tu ciudad" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availableCities.map((city) => (
+                        <SelectItem key={city} value={city}>
+                          {formatCityName(city)}
+                        </SelectItem>
+                      ))}
+                      <SelectItem value="otra">Otra ciudad/municipio</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  
+                  {showCustomCity && (
+                    <div className="mt-2">
+                      <Input
+                        placeholder="Escribe tu ciudad o municipio"
+                        value={formData.customCity}
+                        onChange={(e) => setFormData({ ...formData, customCity: e.target.value })}
+                        required
+                        className="h-11"
+                      />
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="h-11 rounded-md border border-gray-300 bg-gray-50 flex items-center px-3 text-sm text-gray-500">
+                  Primero selecciona un estado
+                </div>
+              )}
+            </div>
+            
             <div className="space-y-2">
               <Label htmlFor="phone" className="text-sm font-semibold">{t('profile.phone')} (opcional)</Label>
               <Input

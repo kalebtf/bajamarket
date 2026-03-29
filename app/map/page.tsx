@@ -27,7 +27,7 @@ interface Listing {
   latitude: number | null
   longitude: number | null
   city: string | null
-  images: string[]
+  listing_images?: { image_url: string }[]
 }
 
 export default function MapPage() {
@@ -40,8 +40,8 @@ export default function MapPage() {
       try {
         const { data, error } = await supabase
           .from('listings')
-          .select('id, title, price, category, latitude, longitude, city, images')
-          .eq('status', 'active')
+          .select('id, title, price, category, latitude, longitude, city, listing_images(image_url)')
+          .eq('status', 'disponible')
           .order('created_at', { ascending: false })
           .limit(500) // Limit for performance
 

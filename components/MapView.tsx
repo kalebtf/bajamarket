@@ -27,7 +27,7 @@ interface Listing {
   latitude?: number | null
   longitude?: number | null
   city?: string | null
-  images?: string[]
+  listing_images?: { image_url: string }[]
 }
 
 interface MapViewProps {
@@ -107,10 +107,10 @@ export default function MapView({
             >
               <Popup className="custom-popup">
                 <div className="w-48">
-                  {listing.images && listing.images.length > 0 && (
+                  {listing.listing_images && listing.listing_images.length > 0 && (
                     <div className="relative w-full h-32 mb-2 rounded overflow-hidden">
                       <Image
-                        src={listing.images[0]}
+                        src={listing.listing_images[0].image_url}
                         alt={listing.title}
                         fill
                         className="object-cover"

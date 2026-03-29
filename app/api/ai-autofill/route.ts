@@ -11,24 +11,49 @@ export async function POST(request: NextRequest) {
     const { imageUrls } = await request.json()
 
     if (!imageUrls || !Array.isArray(imageUrls) || imageUrls.length === 0) {
-      return NextResponse.json({ error: 'At least one image URL is required' }, { status: 400 })
+      return NextResponse.json({ error: 'Debes subir al menos una imagen' }, { status: 400 })
     }
 
     console.log(`🖼️ Analyzing ${imageUrls.length} image(s)...`)
+
+    // Process images: handle both URLs and base64 data
+    const processedImages = imageUrls.map((imageData: string) => {
+      // Check if it's a base64 data URL
+      if (imageData.startsWith('data:image')) {
+        // Extract the base64 part (remove the data URL prefix)
+        const base64Match = imageData.match(/^data:image\/\w+;base64,(.+)$/)
+        if (base64Match) {
+          const base64Data = base64Match[1]
+          
+          // Check size (rough estimate: base64 is ~1.37x larger than original)
+          const sizeInBytes = (base64Data.length * 3) / 4
+          const sizeInMB = sizeInBytes / (1024 * 1024)
+          
+          if (sizeInMB > 4) {
+            throw new Error('La imagen es muy grande. Debe ser menor a 4MB.')
+          }
+          
+          // Return the full data URL for OpenAI Vision API
+          return imageData
+        }
+      }
+      // If it's already a URL, return as is
+      return imageData
+    })
 
     // Prepare content array with text and all images
     const contentArray: any[] = [
       {
         type: 'text',
-        text: 'Analyze ALL the images provided. If they show the same product from different angles, write a detailed description covering all views. If they show different products, describe each one and suggest a group title. Provide details in Spanish.',
+        text: 'Analiza TODAS las imágenes proporcionadas. Si muestran el mismo producto desde diferentes ángulos, escribe una descripción detallada que cubra todas las vistas. Si muestran diferentes productos, describe cada uno y sugiere un título grupal. Proporciona todos los detalles en español.',
       }
     ]
 
     // Add all images to the content array
-    imageUrls.forEach((url: string) => {
+    processedImages.forEach((imageData: string) => {
       contentArray.push({
         type: 'image_url',
-        image_url: { url },
+        image_url: { url: imageData },
       })
     })
 
@@ -38,15 +63,15 @@ export async function POST(request: NextRequest) {
       messages: [
         {
           role: 'system',
-          content: `You are a helpful assistant that analyzes product images for a Mexican marketplace app.
-Analyze ALL images and return ONLY valid JSON with:
-- title: A short, descriptive title in Spanish (max 60 characters)
-- description: A detailed description in Spanish covering all images (2-4 sentences)
-- category: one of (electronica, ropa, muebles, vehiculos, hogar, deportes, juguetes, mascotas, bebes, herramientas, inmuebles, servicios, comida, arte, otros)
-- condition: one of (nuevo, usado, como_nuevo)
-- suggestedPrice: estimated price in Mexican Pesos (MXN)
+          content: `Eres un asistente útil que analiza imágenes de productos para una aplicación de marketplace mexicana.
+Analiza TODAS las imágenes y devuelve SOLO JSON válido con:
+- title: Un título corto y descriptivo en español (máximo 60 caracteres)
+- description: Una descripción detallada en español cubriendo todas las imágenes (2-4 oraciones)
+- category: uno de (electronica, ropa, muebles, vehiculos, hogar, deportes, juguetes, mascotas, bebes, herramientas, inmuebles, servicios, comida, arte, otros)
+- condition: uno de (nuevo, usado, como_nuevo)
+- suggestedPrice: precio estimado en Pesos Mexicanos (MXN)
 
-Return ONLY the JSON object, nothing else.`,
+Devuelve SOLO el objeto JSON, nada más.`,
         },
         {
           role: 'user',
@@ -102,15 +127,17 @@ Return ONLY the JSON object, nothing else.`,
   } catch (error: any) {
     console.error('AI Image Analysis Error:', error)
     
-    // Provide user-friendly error messages
+    // Provide user-friendly error messages in Spanish
     let errorMessage = 'Error al analizar la imagen. Intenta de nuevo.'
     
-    if (error.message?.includes('format') || error.message?.includes('type')) {
-      errorMessage = 'Formato no compatible. Usa JPG, PNG o WEBP.'
-    } else if (error.message?.includes('size') || error.message?.includes('large')) {
-      errorMessage = 'La imagen es muy grande. Debe ser menor a 5MB.'
-    } else if (error.message?.includes('identificar') || error.message?.includes('clarity')) {
-      errorMessage = 'No pude identificar el producto. Intenta con una foto más clara donde se vea bien el artículo.'
+    if (error.message?.includes('formato') || error.message?.includes('format') || error.message?.includes('type')) {
+      errorMessage = 'Formato de imagen no compatible. Usa JPG, PNG o WEBP.'
+    } else if (error.message?.includes('grande') || error.message?.includes('size') || error.message?.includes('large')) {
+      errorMessage = 'La imagen es muy grande. Debe ser menor a 4MB.'
+    } else if (error.message?.includes('identificar') || error.message?.includes('clarity') || error.message?.includes('clara')) {
+      errorMessage = 'No pude analizar esta imagen. Intenta con una foto más clara.'
+    } else if (error.code === 'invalid_api_key' || error.message?.includes('API key')) {
+      errorMessage = 'Error de configuración. Contacta al administrador.'
     }
     
     return NextResponse.json(

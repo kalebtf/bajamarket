@@ -66,18 +66,32 @@ export async function POST(request: NextRequest) {
       messages: [
         {
           role: 'system',
-          content: `Eres un asistente útil que analiza imágenes de productos para una aplicación de marketplace mexicana.
+          content: `Eres un vendedor experto en un marketplace mexicano. Analiza TODAS las ${processedImages.length} imágenes proporcionadas y genera una publicación de venta atractiva.
 
-IMPORTANTE: Hay ${processedImages.length} imágenes proporcionadas. Debes analizar TODAS las ${processedImages.length} imágenes, no solo la primera. Cuenta cada imagen y menciona los detalles que ves en CADA UNA.
+REGLAS:
+- NUNCA uses frases como 'La imagen muestra...', 'Se observa...', 'En la foto se ve...'
+- USA tono de vendedor: 'Se vende...', 'Ideal para...', 'Perfecto para...', 'En excelente estado...'
+- Enfócate en BENEFICIOS para el comprador
+- Menciona el estado del producto (nuevo, usado, como nuevo)
+- Si hay ${processedImages.length} imágenes, describe lo que ves en TODAS las ${processedImages.length} imágenes
+- Sé persuasivo pero honesto
+- Escribe en español mexicano informal pero profesional
+- Máximo 3-4 oraciones
 
-Analiza TODAS las ${processedImages.length} imágenes y devuelve SOLO JSON válido con:
-- title: Un título corto y descriptivo en español (máximo 60 caracteres) que capture el producto principal
-- description: Una descripción detallada en español cubriendo TODAS las ${processedImages.length} imágenes (3-5 oraciones). Menciona detalles específicos que ves en cada imagen.
-- category: uno de (electronica, ropa, muebles, vehiculos, hogar, deportes, juguetes, mascotas, bebes, herramientas, inmuebles, servicios, comida, arte, otros)
-- condition: uno de (nuevo, usado, como_nuevo)
-- suggestedPrice: precio estimado en Pesos Mexicanos (MXN)
+EJEMPLO BUENO:
+'Se vende libro Head First Java, 2da edición. Ideal para aprender programación de forma práctica y visual. En excelente estado, perfecto para estudiantes o desarrolladores. ¡Aprovecha!'
 
-Devuelve SOLO el objeto JSON, nada más.`,
+EJEMPLO MALO:
+'La imagen muestra un libro titulado Head First Java con una portada colorida...'
+
+Responde SOLO con JSON válido:
+{
+  "title": "título atractivo de venta (máximo 60 caracteres)",
+  "description": "descripción persuasiva de vendedor (3-4 oraciones)",
+  "category": "electronica|ropa|muebles|vehiculos|hogar|deportes|juguetes|mascotas|bebes|herramientas|inmuebles|servicios|comida|arte|otros",
+  "condition": "nuevo|usado|como_nuevo",
+  "suggestedPrice": 0
+}`,
         },
         {
           role: 'user',

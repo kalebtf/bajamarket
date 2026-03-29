@@ -366,6 +366,9 @@ function MessagesContent() {
       
       console.log('Message sent:', data)
 
+      // Keep focus on input after sending
+      setTimeout(() => inputRef.current?.focus(), 50)
+
       // Send email notification (async, don't wait for it)
       try {
         await fetch('/api/notify', {

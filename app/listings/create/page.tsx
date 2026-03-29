@@ -253,7 +253,7 @@ export default function CreateListingPage() {
   }
 
   // Image compression helper using native Canvas API
-  const compressImage = (base64: string, maxWidth = 800): Promise<string> => {
+  const compressImage = (base64: string, maxWidth = 400): Promise<string> => {
     return new Promise((resolve, reject) => {
       const img = document.createElement('img')
       img.onload = () => {
@@ -270,7 +270,7 @@ export default function CreateListingPage() {
         canvas.height = height
         const ctx = canvas.getContext('2d')
         ctx?.drawImage(img, 0, 0, width, height)
-        resolve(canvas.toDataURL('image/jpeg', 0.7))
+        resolve(canvas.toDataURL('image/jpeg', 0.5))
       }
       img.onerror = reject
       img.src = base64
@@ -293,22 +293,21 @@ export default function CreateListingPage() {
     setAIAnalyzing(true)
 
     try {
-      toast.info('Analizando imágenes...')
+      toast.info('Analizando todas las imágenes...')
       
-      // Compress images before sending
+      // Compress ALL images aggressively before sending
       const compressedImages: string[] = []
       
-      // Limit to first 2 images to avoid payload issues
-      const imagesToProcess = imagePreviews.slice(0, 2)
-      
-      for (const imagePreview of imagesToProcess) {
+      // Try to process all images (up to 5)
+      for (const imagePreview of imagePreviews) {
         try {
-          const compressed = await compressImage(imagePreview, 800)
+          // Compress to 400x400 with quality 0.5 for smaller payload
+          const compressed = await compressImage(imagePreview, 400)
           const sizeMB = getBase64SizeMB(compressed)
           
-          // If still too large, compress more
-          if (sizeMB > 1) {
-            const moreCompressed = await compressImage(imagePreview, 600)
+          // If still too large, compress even more
+          if (sizeMB > 0.5) {
+            const moreCompressed = await compressImage(imagePreview, 300)
             compressedImages.push(moreCompressed)
           } else {
             compressedImages.push(compressed)
@@ -318,8 +317,15 @@ export default function CreateListingPage() {
         }
       }
 
-      // If no images were compressed successfully, use first original (but only first one)
-      const imagesToSend = compressedImages.length > 0 ? compressedImages : [imagePreviews[0]]
+      // If no images were compressed, use originals but limit to 3
+      const imagesToSend = compressedImages.length > 0 ? compressedImages : imagePreviews.slice(0, 3)
+      
+      console.log(`📸 Sending ${imagesToSend.length} images to AI (${images.length} total uploaded)`)
+      
+      // Show info if not all images are being analyzed
+      if (imagesToSend.length < images.length) {
+        toast.info(`Se analizarán las primeras ${imagesToSend.length} imágenes de ${images.length}`)
+      }
 
       // Send compressed images
       const response = await fetch('/api/ai-autofill', {

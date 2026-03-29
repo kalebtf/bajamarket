@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Debes subir al menos una imagen' }, { status: 400 })
     }
 
-    console.log(`🖼️ Analyzing ${imageUrls.length} image(s)...`)
+    console.log(`🖼️ Received ${imageUrls.length} image(s) for analysis`)
 
     // Process images: handle both URLs and base64 data
     const processedImages = imageUrls.map((imageData: string) => {
@@ -41,16 +41,19 @@ export async function POST(request: NextRequest) {
       return imageData
     })
 
+    console.log(`✅ Processed ${processedImages.length} images successfully`)
+
     // Prepare content array with text and all images
     const contentArray: any[] = [
       {
         type: 'text',
-        text: 'Analiza TODAS las imágenes proporcionadas. Si muestran el mismo producto desde diferentes ángulos, escribe una descripción detallada que cubra todas las vistas. Si muestran diferentes productos, describe cada uno y sugiere un título grupal. Proporciona todos los detalles en español.',
+        text: `Hay ${processedImages.length} IMÁGENES en total. Debes analizar TODAS las imágenes, no solo la primera. Cuenta las imágenes y menciona cada una en tu descripción. Si muestran el mismo producto desde diferentes ángulos, escribe una descripción detallada que cubra todas las vistas. Si muestran diferentes productos, describe cada uno. Proporciona todos los detalles en español.`,
       }
     ]
 
     // Add all images to the content array
-    processedImages.forEach((imageData: string) => {
+    processedImages.forEach((imageData: string, index: number) => {
+      console.log(`📎 Adding image ${index + 1} to content array`)
       contentArray.push({
         type: 'image_url',
         image_url: { url: imageData },
@@ -64,9 +67,12 @@ export async function POST(request: NextRequest) {
         {
           role: 'system',
           content: `Eres un asistente útil que analiza imágenes de productos para una aplicación de marketplace mexicana.
-Analiza TODAS las imágenes y devuelve SOLO JSON válido con:
-- title: Un título corto y descriptivo en español (máximo 60 caracteres)
-- description: Una descripción detallada en español cubriendo todas las imágenes (2-4 oraciones)
+
+IMPORTANTE: Hay ${processedImages.length} imágenes proporcionadas. Debes analizar TODAS las ${processedImages.length} imágenes, no solo la primera. Cuenta cada imagen y menciona los detalles que ves en CADA UNA.
+
+Analiza TODAS las ${processedImages.length} imágenes y devuelve SOLO JSON válido con:
+- title: Un título corto y descriptivo en español (máximo 60 caracteres) que capture el producto principal
+- description: Una descripción detallada en español cubriendo TODAS las ${processedImages.length} imágenes (3-5 oraciones). Menciona detalles específicos que ves en cada imagen.
 - category: uno de (electronica, ropa, muebles, vehiculos, hogar, deportes, juguetes, mascotas, bebes, herramientas, inmuebles, servicios, comida, arte, otros)
 - condition: uno de (nuevo, usado, como_nuevo)
 - suggestedPrice: precio estimado en Pesos Mexicanos (MXN)

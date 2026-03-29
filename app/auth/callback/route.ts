@@ -7,9 +7,21 @@ export async function GET(request: Request) {
   const origin = requestUrl.origin
 
   if (code) {
-    const supabase = await createClient()
-    await supabase.auth.exchangeCodeForSession(code)
+    try {
+      const supabase = await createClient()
+      const { error } = await supabase.auth.exchangeCodeForSession(code)
+      
+      if (error) {
+        console.error('OAuth callback error:', error)
+        // Redirect to login with error
+        return NextResponse.redirect(`${origin}/auth/login?error=oauth_failed`)
+      }
+    } catch (error) {
+      console.error('OAuth callback exception:', error)
+      return NextResponse.redirect(`${origin}/auth/login?error=oauth_failed`)
+    }
   }
 
+  // Successful authentication - redirect to home
   return NextResponse.redirect(`${origin}/`)
 }

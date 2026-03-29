@@ -252,45 +252,28 @@ export default function CreateListingPage() {
     }
   }
 
-  // Image compression helper
-  const compressImage = (file: File, maxWidth = 800, maxHeight = 800, quality = 0.8): Promise<string> => {
+  // Image compression helper using native Canvas API
+  const compressImage = (base64: string, maxWidth = 800): Promise<string> => {
     return new Promise((resolve, reject) => {
-      const reader = new FileReader()
-      reader.readAsDataURL(file)
-      reader.onload = (event) => {
-        const img = new Image()
-        img.src = event.target?.result as string
-        img.onload = () => {
-          const canvas = document.createElement('canvas')
-          let width = img.width
-          let height = img.height
-
-          // Calculate new dimensions
-          if (width > height) {
-            if (width > maxWidth) {
-              height = (height * maxWidth) / width
-              width = maxWidth
-            }
-          } else {
-            if (height > maxHeight) {
-              width = (width * maxHeight) / height
-              height = maxHeight
-            }
-          }
-
-          canvas.width = width
-          canvas.height = height
-
-          const ctx = canvas.getContext('2d')
-          ctx?.drawImage(img, 0, 0, width, height)
-
-          // Convert to base64
-          const compressedDataUrl = canvas.toDataURL('image/jpeg', quality)
-          resolve(compressedDataUrl)
+      const img = document.createElement('img')
+      img.onload = () => {
+        const canvas = document.createElement('canvas')
+        let width = img.width
+        let height = img.height
+        
+        if (width > maxWidth) {
+          height = (height * maxWidth) / width
+          width = maxWidth
         }
-        img.onerror = reject
+        
+        canvas.width = width
+        canvas.height = height
+        const ctx = canvas.getContext('2d')
+        ctx?.drawImage(img, 0, 0, width, height)
+        resolve(canvas.toDataURL('image/jpeg', 0.7))
       }
-      reader.onerror = reject
+      img.onerror = reject
+      img.src = base64
     })
   }
 
@@ -316,16 +299,16 @@ export default function CreateListingPage() {
       const compressedImages: string[] = []
       
       // Limit to first 2 images to avoid payload issues
-      const imagesToProcess = images.slice(0, 2)
+      const imagesToProcess = imagePreviews.slice(0, 2)
       
-      for (const image of imagesToProcess) {
+      for (const imagePreview of imagesToProcess) {
         try {
-          const compressed = await compressImage(image, 800, 800, 0.7)
+          const compressed = await compressImage(imagePreview, 800)
           const sizeMB = getBase64SizeMB(compressed)
           
           // If still too large, compress more
           if (sizeMB > 1) {
-            const moreCompressed = await compressImage(image, 600, 600, 0.6)
+            const moreCompressed = await compressImage(imagePreview, 600)
             compressedImages.push(moreCompressed)
           } else {
             compressedImages.push(compressed)

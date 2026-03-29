@@ -46,6 +46,10 @@ export default function HomePage() {
   const [aiQuery, setAIQuery] = useState('')
   const [aiLoading, setAILoading] = useState(false)
   const [aiResponse, setAIResponse] = useState<any>(null)
+  const [page, setPage] = useState(1)
+  const [hasMore, setHasMore] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const ITEMS_PER_PAGE = 20
   const supabase = createClient()
 
   useEffect(() => {
@@ -64,37 +68,60 @@ export default function HomePage() {
     fetchListings()
   }, [])
 
-  const fetchListings = async () => {
+  const fetchListings = async (loadMore = false) => {
     try {
-      setLoading(true)
-      console.log('Fetching listings from Supabase...')
+      if (loadMore) {
+        setLoadingMore(true)
+      } else {
+        setLoading(true)
+      }
       
-      // FIX: Fetch ALL listings (including sold), we'll style them differently
-      const { data, error } = await supabase
+      const from = loadMore ? listings.length : 0
+      const to = from + ITEMS_PER_PAGE - 1
+      
+      console.log(`Fetching listings from ${from} to ${to}...`)
+      
+      // Fetch all listings with status "disponible", ordered newest first
+      const { data, error, count } = await supabase
         .from('listings')
         .select(`
           *,
           listing_images(image_url)
-        `)
+        `, { count: 'exact' })
+        .eq('status', 'disponible')
         .order('created_at', { ascending: false })
-        .limit(20)
+        .range(from, to)
 
       console.log('Listings data:', data)
-      console.log('Listings error:', error)
+      console.log('Total count:', count)
 
       if (error) {
         console.error('Supabase error:', error)
         throw error
       }
       
-      setListings(data || [])
-      console.log('Total listings loaded:', data?.length || 0)
+      if (loadMore) {
+        setListings(prev => [...prev, ...(data || [])])
+      } else {
+        setListings(data || [])
+      }
+      
+      // Check if there are more items
+      setHasMore((data?.length || 0) === ITEMS_PER_PAGE)
+      
+      console.log('Total listings loaded:', loadMore ? listings.length + (data?.length || 0) : data?.length || 0)
     } catch (error: any) {
       console.error('Error fetching listings:', error)
       toast.error('Error al cargar publicaciones: ' + (error.message || 'Error desconocido'))
     } finally {
       setLoading(false)
+      setLoadingMore(false)
     }
+  }
+
+  const loadMore = () => {
+    setPage(prev => prev + 1)
+    fetchListings(true)
   }
 
   const filteredListings = listings.filter(listing =>
@@ -451,6 +478,19 @@ export default function HomePage() {
                 </Card>
               )
             })}
+          </div>
+        )}
+
+        {/* Load More Button */}
+        {!loading && filteredListings.length > 0 && hasMore && (
+          <div className="mt-8 text-center">
+            <Button
+              onClick={loadMore}
+              disabled={loadingMore}
+              className="px-8 py-3"
+            >
+              {loadingMore ? 'Cargando...' : 'Cargar más'}
+            </Button>
           </div>
         )}
       </main>

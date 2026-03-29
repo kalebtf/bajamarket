@@ -46,18 +46,23 @@ export const STATE_CITIES: Record<string, string[]> = {
   ],
 };
 
-// Legacy flat cities list (for backward compatibility)
+// Legacy flat cities list (all cities from both states combined)
 export const CITIES = [
   'tijuana',
-  'ensenada',
-  'rosarito',
   'mexicali',
+  'ensenada',
   'tecate',
+  'rosarito',
   'san_quintin',
   'vicente_guerrero',
-  'san_felipe',
   'guadalupe_victoria',
-  'lazaro_cardenas'
+  'la_paz',
+  'cabo_san_lucas',
+  'san_jose_del_cabo',
+  'todos_santos',
+  'loreto',
+  'mulege',
+  'ciudad_constitucion',
 ];
 
 // Listing conditions

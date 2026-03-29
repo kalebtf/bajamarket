@@ -95,8 +95,11 @@ function SearchContent() {
       if (filters.category && filters.category !== 'all') {
         query = query.eq('category', filters.category)
       }
+      // State filter - match state column OR city in state's cities
       if (filters.state && filters.state !== 'all') {
-        query = query.eq('state', filters.state)
+        const stateCities = STATE_CITIES[filters.state] || []
+        const cityList = stateCities.map(c => `'${c}'`).join(',')
+        query = query.or(`state.eq.${filters.state},city.in.(${stateCities.join(',')})`)
       }
       if (filters.city && filters.city !== 'all') {
         query = query.eq('city', filters.city)

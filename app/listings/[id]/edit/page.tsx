@@ -11,10 +11,18 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { toast } from 'sonner'
-import { ArrowLeft, Upload, X } from 'lucide-react'
+import { ArrowLeft, Upload, X, MapPin, Loader2 } from 'lucide-react'
 import Image from 'next/image'
 import { v4 as uuidv4 } from 'uuid'
 import { CATEGORIES, CONDITIONS, STATES, STATE_CITIES } from '@/lib/constants'
+import { getUserPosition, CITY_COORDINATES, BAJA_CENTER } from '@/lib/utils/geo'
+import dynamic from 'next/dynamic'
+
+// Dynamic import for map component (avoid SSR)
+const ListingMap = dynamic(() => import('@/components/ListingMap'), {
+  ssr: false,
+  loading: () => <div className="w-full h-[250px] bg-gray-100 rounded-lg animate-pulse" />,
+})
 
 const STATUSES = ['disponible', 'apartado', 'vendido']
 
@@ -41,12 +49,18 @@ export default function EditListingPage() {
     city: '',
     customCity: '',
     status: 'disponible',
+    latitude: null as number | null,
+    longitude: null as number | null,
   })
   const supabase = createClient()
 
   // Available cities based on selected state
   const [availableCities, setAvailableCities] = useState<string[]>([])
   const [showCustomCity, setShowCustomCity] = useState(false)
+  
+  // Geolocation state
+  const [gettingLocation, setGettingLocation] = useState(false)
+  const [showLocationMap, setShowLocationMap] = useState(false)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -123,7 +137,14 @@ export default function EditListingPage() {
         city: isCustomCity ? '' : data.city,
         customCity: isCustomCity ? data.city : '',
         status: data.status,
+        latitude: data.latitude,
+        longitude: data.longitude,
       })
+
+      // Show map if coordinates exist
+      if (data.latitude && data.longitude) {
+        setShowLocationMap(true)
+      }
 
       // Store original price for price drop detection
       setOriginalPrice(data.price)
@@ -226,6 +247,8 @@ export default function EditListingPage() {
         state: formData.state,
         city: finalCity,
         status: formData.status,
+        latitude: formData.latitude,
+        longitude: formData.longitude,
       }
 
       // If price is lowered, save the old price in previous_price
@@ -253,6 +276,52 @@ export default function EditListingPage() {
     } finally {
       setLoading(false)
       setUploadingImages(false)
+    }
+  }
+
+  // Geolocation handlers
+  const handleGetLocation = async () => {
+    setGettingLocation(true)
+    try {
+      const position = await getUserPosition()
+      setFormData(prev => ({
+        ...prev,
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+      }))
+      setShowLocationMap(true)
+      toast.success('Ubicación obtenida')
+    } catch (error: any) {
+      console.error('Geolocation error:', error)
+      toast.info('Para usar tu ubicación, habilita los permisos de ubicación en tu navegador. También puedes seleccionar tu ciudad en el mapa.')
+      setShowLocationMap(true)
+      setFormData(prev => ({
+        ...prev,
+        latitude: BAJA_CENTER.lat,
+        longitude: BAJA_CENTER.lng,
+      }))
+    } finally {
+      setGettingLocation(false)
+    }
+  }
+
+  const handleLocationChange = (lat: number, lng: number) => {
+    setFormData(prev => ({
+      ...prev,
+      latitude: lat,
+      longitude: lng,
+    }))
+  }
+
+  const handleCitySelect = (cityKey: string) => {
+    const coords = CITY_COORDINATES[cityKey]
+    if (coords) {
+      setFormData(prev => ({
+        ...prev,
+        latitude: coords.lat,
+        longitude: coords.lng,
+      }))
+      setShowLocationMap(true)
     }
   }
 
@@ -482,6 +551,86 @@ export default function EditListingPage() {
                     Primero selecciona un estado
                   </div>
                 )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Location Card */}
+          <Card className="border-0 shadow-md">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <MapPin className="h-5 w-5 text-primary" />
+                Ubicación del producto (opcional)
+              </CardTitle>
+              <p className="text-sm text-gray-600 mt-1">
+                Comparte la ubicación aproximada para que los compradores sepan dónde está el producto
+              </p>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full h-11"
+                onClick={handleGetLocation}
+                disabled={gettingLocation}
+              >
+                {gettingLocation ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Obteniendo ubicación...
+                  </>
+                ) : formData.latitude && formData.longitude ? (
+                  <>
+                    <MapPin className="mr-2 h-4 w-4" />
+                    Actualizar mi ubicación
+                  </>
+                ) : (
+                  <>
+                    <MapPin className="mr-2 h-4 w-4" />
+                    📍 Usar mi ubicación actual
+                  </>
+                )}
+              </Button>
+
+              {formData.latitude && formData.longitude && showLocationMap && (
+                <div className="space-y-3">
+                  <p className="text-sm text-gray-700 font-medium">
+                    Haz clic en el mapa para seleccionar la ubicación de tu producto
+                  </p>
+                  <ListingMap
+                    center={[formData.latitude, formData.longitude]}
+                    position={[formData.latitude, formData.longitude]}
+                    height="250px"
+                    draggable={true}
+                    onPositionChange={handleLocationChange}
+                  />
+                  <p className="text-xs text-gray-500 italic">
+                    💡 Arrastra el pin para ajustar la ubicación. La ubicación es aproximada. Los compradores verán la zona, no tu dirección exacta.
+                  </p>
+                </div>
+              )}
+
+              {/* City Selector Fallback */}
+              <div className="space-y-2">
+                <Label className="text-sm text-gray-700">O selecciona una ciudad:</Label>
+                <Select onValueChange={handleCitySelect}>
+                  <SelectTrigger className="h-11">
+                    <SelectValue placeholder="Selecciona tu ciudad" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="tijuana">Tijuana</SelectItem>
+                    <SelectItem value="mexicali">Mexicali</SelectItem>
+                    <SelectItem value="ensenada">Ensenada</SelectItem>
+                    <SelectItem value="tecate">Tecate</SelectItem>
+                    <SelectItem value="rosarito">Rosarito</SelectItem>
+                    <SelectItem value="san_quintin">San Quintín</SelectItem>
+                    <SelectItem value="la_paz">La Paz</SelectItem>
+                    <SelectItem value="cabo_san_lucas">Cabo San Lucas</SelectItem>
+                    <SelectItem value="san_jose_del_cabo">San José del Cabo</SelectItem>
+                    <SelectItem value="todos_santos">Todos Santos</SelectItem>
+                    <SelectItem value="loreto">Loreto</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </CardContent>
           </Card>

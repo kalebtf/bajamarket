@@ -33,6 +33,7 @@ export default function SignUpPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [showConfirmation, setShowConfirmation] = useState(false)
+  const [passwordError, setPasswordError] = useState('')
   const [availableCities, setAvailableCities] = useState<string[]>([])
   const [showCustomCity, setShowCustomCity] = useState(false)
   const supabase = createClient()
@@ -219,9 +220,18 @@ export default function SignUpPage() {
                   type={showPassword ? "text" : "password"}
                   placeholder="Mínimo 6 caracteres"
                   value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  onChange={(e) => {
+                    const newPassword = e.target.value
+                    setFormData({ ...formData, password: newPassword })
+                    
+                    // Real-time validation
+                    if (newPassword.length > 0 && newPassword.length < 6) {
+                      setPasswordError('La contraseña debe tener al menos 6 caracteres')
+                    } else {
+                      setPasswordError('')
+                    }
+                  }}
                   required
-                  minLength={6}
                   className="h-11 pr-10"
                 />
                 <button
@@ -232,7 +242,11 @@ export default function SignUpPage() {
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
-              <p className="text-xs text-gray-500">Mínimo 6 caracteres</p>
+              {passwordError ? (
+                <p className="text-xs text-red-500">{passwordError}</p>
+              ) : (
+                <p className="text-xs text-gray-500">Mínimo 6 caracteres</p>
+              )}
             </div>
             <div className="space-y-2">
               <Label htmlFor="confirmPassword" className="text-sm font-semibold">Confirmar Contraseña</Label>
@@ -244,7 +258,6 @@ export default function SignUpPage() {
                   value={formData.confirmPassword}
                   onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
                   required
-                  minLength={6}
                   className="h-11 pr-10"
                 />
                 <button

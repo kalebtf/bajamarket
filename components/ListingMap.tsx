@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, useRef } from 'react'
-import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet'
+import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-leaflet'
 import { Icon, LatLngExpression, Map as LeafletMap } from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
@@ -21,6 +21,17 @@ interface ListingMapProps {
   height?: string
   draggable?: boolean
   onPositionChange?: (lat: number, lng: number) => void
+}
+
+// Component to re-center map when center prop changes
+function MapRecenter({ center }: { center: LatLngExpression }) {
+  const map = useMap()
+  
+  useEffect(() => {
+    map.setView(center, map.getZoom())
+  }, [center, map])
+  
+  return null
 }
 
 // Component to handle draggable marker
@@ -110,6 +121,7 @@ export default function ListingMap({
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
+        <MapRecenter center={center} />
         <DraggableMarker 
           position={position} 
           draggable={draggable}

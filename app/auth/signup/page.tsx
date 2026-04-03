@@ -91,17 +91,48 @@ export default function SignUpPage() {
       })
 
       if (error) {
-        // Handle specific error for existing email
-        if (error.message.includes('already registered')) {
-          throw new Error('Ya existe una cuenta con este correo electrónico')
-        }
+        console.error('Signup error:', error)
         throw error
       }
 
+      // Check if this is a duplicate email attempt
+      // Supabase returns success but with identities = [] for existing unconfirmed users
+      // Or returns success with a user that already exists
+      if (data?.user && !data.user.identities?.length) {
+        toast.error('Este correo ya está registrado. Intenta iniciar sesión.', {
+          duration: 5000,
+          action: {
+            label: 'Ir a Login',
+            onClick: () => router.push('/auth/login')
+          }
+        })
+        return
+      }
+
+      // Successful signup
       setShowConfirmation(true)
       toast.success('¡Cuenta creada! Revisa tu correo para confirmar.')
     } catch (error: any) {
-      toast.error(error.message || 'Error al crear cuenta')
+      console.error('Signup exception:', error)
+      
+      // Handle specific Supabase errors
+      if (error.message?.includes('already registered') || 
+          error.message?.includes('already exists') ||
+          error.message?.includes('duplicate')) {
+        toast.error('Este correo ya está registrado. Intenta iniciar sesión.', {
+          duration: 5000,
+          action: {
+            label: 'Ir a Login',
+            onClick: () => router.push('/auth/login')
+          }
+        })
+      } else if (error.message?.includes('Invalid email')) {
+        toast.error('El correo electrónico no es válido')
+      } else if (error.message?.includes('Password')) {
+        toast.error('La contraseña no cumple con los requisitos')
+      } else {
+        toast.error(error.message || 'Error al crear cuenta')
+      }
     } finally {
       setLoading(false)
     }

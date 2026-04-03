@@ -66,4 +66,4 @@ export const CITIES = [
 ];
 
 // Listing conditions
-export const CONDITIONS = ['nuevo', 'usado', 'como_nuevo'];
+export const CONDITIONS = ['nuevo', 'usado'];

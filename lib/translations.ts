@@ -53,7 +53,6 @@ const translations = {
     condition: {
       nuevo: 'Nuevo',
       usado: 'Usado',
-      como_nuevo: 'Como Nuevo',
     },
     categories: {
       electronica: 'Electrónica',

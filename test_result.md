@@ -215,6 +215,42 @@ backend:
         agent: "main"
         comment: "Add/remove favorites working with heart icon toggle"
 
+  - task: "OpenAI API Graceful Degradation (AI-Autofill)"
+    implemented: true
+    working: true
+    file: "/app/app/api/ai-autofill/route.ts"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: OpenAI graceful degradation working perfectly. Returns 503 status with Spanish error message 'La función de análisis automático no está disponible en este momento.' and feature_disabled flag when OPENAI_API_KEY is missing. No crashes or 500 errors."
+
+  - task: "OpenAI API Graceful Degradation (AI-Search)"
+    implemented: true
+    working: true
+    file: "/app/app/api/ai-search/route.ts"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: OpenAI graceful degradation working perfectly. Returns 503 status with Spanish error message 'La búsqueda inteligente no está disponible en este momento. Usa la búsqueda normal.' and feature_disabled flag when OPENAI_API_KEY is missing. No crashes or 500 errors."
+
+  - task: "Cities Normalization + Auto-suggest API"
+    implemented: true
+    working: true
+    file: "/app/app/api/cities/suggest/route.ts"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Cities suggest API working perfectly. All test cases passed: no query (empty array), query with state filter (finds tijuana), short query handling, accent-insensitive search (josé→san_jose_del_cabo), query without state, invalid state handling. Performance excellent (0.34s). Normalization function working correctly."
+
 frontend:
   - task: "Home Feed with Listings Grid"
     implemented: true
@@ -403,3 +439,34 @@ agent_communication:
          - All listing cards functional
       
       SUMMARY: All P0 and P1 features are working correctly. Only remaining task is Real-time Chat which needs two-user testing.
+  - agent: "testing"
+    message: |
+      ✅ NEW FEATURES TESTING COMPLETED - 100% SUCCESS RATE!
+      
+      BACKEND API TESTING RESULTS (9/9 tests passed):
+      
+      🤖 OpenAI API Graceful Degradation - PERFECT IMPLEMENTATION:
+      ✅ AI-Autofill endpoint (/api/ai-autofill)
+         - Returns 503 status when OPENAI_API_KEY missing
+         - Spanish error message: "La función de análisis automático no está disponible en este momento."
+         - feature_disabled flag present
+         - No crashes or 500 errors
+      
+      ✅ AI-Search endpoint (/api/ai-search)  
+         - Returns 503 status when OPENAI_API_KEY missing
+         - Spanish error message: "La búsqueda inteligente no está disponible en este momento. Usa la búsqueda normal."
+         - feature_disabled flag present
+         - No crashes or 500 errors
+      
+      🏙️ Cities Normalization + Auto-suggest API - EXCELLENT FUNCTIONALITY:
+      ✅ Cities Suggest endpoint (/api/cities/suggest)
+         - No query parameter: Returns empty array ✓
+         - Query with state filter: Finds "tijuana" correctly ✓
+         - Short query (< 2 chars): Returns empty array ✓
+         - Accented query: "josé" matches "san_jose_del_cabo" (accent-insensitive) ✓
+         - Query without state: Returns suggestions from both states ✓
+         - Invalid state: Handled gracefully ✓
+         - Performance: 0.34s response time (< 2s threshold) ✓
+         - Normalization function working perfectly ✓
+      
+      🎯 SUMMARY: All new backend features implemented and working flawlessly. OpenAI degradation provides user-friendly Spanish error messages. Cities API provides robust autocomplete with accent-insensitive search and excellent performance.

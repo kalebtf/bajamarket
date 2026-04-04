@@ -15,6 +15,8 @@ import Link from 'next/link'
 import { CheckCircle2, Eye, EyeOff } from 'lucide-react'
 import { STATES, STATE_CITIES } from '@/lib/constants'
 import { formatCityName, formatStateName } from '@/lib/utils/format'
+import { CityAutocomplete } from '@/components/CityAutocomplete'
+import { normalizeCity } from '@/lib/utils/geo'
 
 export default function SignUpPage() {
   const t = useTranslations()
@@ -26,7 +28,6 @@ export default function SignUpPage() {
     name: '',
     state: '',
     city: '',
-    customCity: '',
     phone: '',
   })
   const [loading, setLoading] = useState(false)
@@ -34,22 +35,7 @@ export default function SignUpPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [showConfirmation, setShowConfirmation] = useState(false)
   const [passwordError, setPasswordError] = useState('')
-  const [availableCities, setAvailableCities] = useState<string[]>([])
-  const [showCustomCity, setShowCustomCity] = useState(false)
   const supabase = createClient()
-
-  // Update available cities when state changes
-  useEffect(() => {
-    if (formData.state) {
-      const cities = STATE_CITIES[formData.state] || []
-      setAvailableCities(cities)
-      // Reset city when state changes
-      setFormData(prev => ({ ...prev, city: '', customCity: '' }))
-      setShowCustomCity(false)
-    } else {
-      setAvailableCities([])
-    }
-  }, [formData.state])
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -65,13 +51,11 @@ export default function SignUpPage() {
       return
     }
 
-    // Determine final city value (custom or selected)
-    const finalCity = showCustomCity && formData.customCity 
-      ? formData.customCity.toLowerCase().trim().replace(/\s+/g, '_')
-      : formData.city
+    // Ensure city is normalized
+    const finalCity = normalizeCity(formData.city)
 
     if (!finalCity) {
-      toast.error('Debes seleccionar o escribir una ciudad')
+      toast.error('Debes ingresar tu ciudad')
       return
     }
 
@@ -321,49 +305,18 @@ export default function SignUpPage() {
               </Select>
             </div>
 
-            {/* City */}
+            {/* City with Autocomplete */}
             <div className="space-y-2">
               <Label htmlFor="city" className="text-sm font-semibold">Ciudad/Municipio</Label>
               {formData.state ? (
-                <>
-                  <Select 
-                    value={showCustomCity ? 'otra' : formData.city} 
-                    onValueChange={(value) => {
-                      if (value === 'otra') {
-                        setShowCustomCity(true)
-                        setFormData({ ...formData, city: '' })
-                      } else {
-                        setShowCustomCity(false)
-                        setFormData({ ...formData, city: value, customCity: '' })
-                      }
-                    }} 
-                    required={!showCustomCity}
-                  >
-                    <SelectTrigger className="h-11">
-                      <SelectValue placeholder="Selecciona tu ciudad" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {availableCities.map((city) => (
-                        <SelectItem key={city} value={city}>
-                          {formatCityName(city)}
-                        </SelectItem>
-                      ))}
-                      <SelectItem value="otra">Otra ciudad/municipio</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  
-                  {showCustomCity && (
-                    <div className="mt-2">
-                      <Input
-                        placeholder="Escribe tu ciudad o municipio"
-                        value={formData.customCity}
-                        onChange={(e) => setFormData({ ...formData, customCity: e.target.value })}
-                        required
-                        className="h-11"
-                      />
-                    </div>
-                  )}
-                </>
+                <CityAutocomplete
+                  value={formData.city}
+                  onChange={(value) => setFormData({ ...formData, city: value })}
+                  state={formData.state}
+                  placeholder="Escribe tu ciudad"
+                  required
+                  className="h-11"
+                />
               ) : (
                 <div className="h-11 rounded-md border border-gray-300 bg-gray-50 flex items-center px-3 text-sm text-gray-500">
                   Primero selecciona un estado

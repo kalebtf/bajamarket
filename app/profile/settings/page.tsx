@@ -14,8 +14,10 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { toast } from 'sonner'
 import { ArrowLeft, Upload, Camera } from 'lucide-react'
 import { v4 as uuidv4 } from 'uuid'
-
-const CITIES = ['tijuana', 'ensenada', 'rosarito', 'mexicali', 'tecate', 'san_quintin', 'vicente_guerrero', 'san_felipe', 'guadalupe_victoria', 'lazaro_cardenas']
+import { STATES, STATE_CITIES } from '@/lib/constants'
+import { formatStateName } from '@/lib/utils/format'
+import { CityAutocomplete } from '@/components/CityAutocomplete'
+import { normalizeCity } from '@/lib/utils/geo'
 
 export default function ProfileSettingsPage() {
   const t = useTranslations()
@@ -26,6 +28,7 @@ export default function ProfileSettingsPage() {
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
   const [formData, setFormData] = useState({
     name: '',
+    state: '',
     city: '',
     phone: '',
     bio: '',
@@ -61,6 +64,7 @@ export default function ProfileSettingsPage() {
       setProfile(data)
       setFormData({
         name: data.name || '',
+        state: data.state || '',
         city: data.city || '',
         phone: data.phone || '',
         bio: data.bio || '',
@@ -130,7 +134,8 @@ export default function ProfileSettingsPage() {
         .from('users')
         .update({
           name: formData.name,
-          city: formData.city,
+          state: formData.state,
+          city: normalizeCity(formData.city),
           phone: formData.phone,
           bio: formData.bio,
           instagram: formData.instagram,
@@ -223,19 +228,37 @@ export default function ProfileSettingsPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="city" className="text-sm font-semibold">Ciudad *</Label>
-                <Select value={formData.city} onValueChange={(value) => setFormData({ ...formData, city: value })} required>
+                <Label htmlFor="state" className="text-sm font-semibold">Estado *</Label>
+                <Select value={formData.state} onValueChange={(value) => setFormData({ ...formData, state: value })} required>
                   <SelectTrigger className="h-11">
-                    <SelectValue placeholder="Selecciona tu ciudad" />
+                    <SelectValue placeholder="Selecciona tu estado" />
                   </SelectTrigger>
                   <SelectContent>
-                    {CITIES.map((city) => (
-                      <SelectItem key={city} value={city}>
-                        {t(`listing.cities.${city}`)}
+                    {STATES.map((state) => (
+                      <SelectItem key={state} value={state}>
+                        {formatStateName(state)}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="city" className="text-sm font-semibold">Ciudad *</Label>
+                {formData.state ? (
+                  <CityAutocomplete
+                    value={formData.city}
+                    onChange={(value) => setFormData({ ...formData, city: value })}
+                    state={formData.state}
+                    placeholder="Selecciona tu ciudad"
+                    required
+                    className="h-11"
+                  />
+                ) : (
+                  <div className="h-11 rounded-md border border-gray-300 bg-gray-50 flex items-center px-3 text-sm text-gray-500">
+                    Primero selecciona un estado
+                  </div>
+                )}
               </div>
 
               <div className="space-y-2">

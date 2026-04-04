@@ -15,7 +15,8 @@ import { ArrowLeft, Upload, X, ShoppingBag, MapPin, Loader2 } from 'lucide-react
 import Image from 'next/image'
 import { v4 as uuidv4 } from 'uuid'
 import { CATEGORIES, CONDITIONS, STATES, STATE_CITIES } from '@/lib/constants'
-import { getUserPosition, CITY_COORDINATES, BAJA_CENTER } from '@/lib/utils/geo'
+import { getUserPosition, CITY_COORDINATES, BAJA_CENTER, normalizeCity } from '@/lib/utils/geo'
+import { CityAutocomplete } from '@/components/CityAutocomplete'
 import dynamic from 'next/dynamic'
 
 // Dynamic import for map component (avoid SSR)
@@ -41,15 +42,10 @@ export default function CreateListingPage() {
     condition: '',
     state: '',
     city: '',
-    customCity: '',
     latitude: null as number | null,
     longitude: null as number | null,
   })
   const supabase = createClient()
-
-  // Available cities based on selected state
-  const [availableCities, setAvailableCities] = useState<string[]>([])
-  const [showCustomCity, setShowCustomCity] = useState(false)
   
   // Geolocation state
   const [gettingLocation, setGettingLocation] = useState(false)
@@ -64,19 +60,6 @@ export default function CreateListingPage() {
       }
     })
   }, [])
-
-  // Update available cities when state changes
-  useEffect(() => {
-    if (formData.state) {
-      const cities = STATE_CITIES[formData.state] || []
-      setAvailableCities(cities)
-      // Reset city when state changes
-      setFormData(prev => ({ ...prev, city: '', customCity: '' }))
-      setShowCustomCity(false)
-    } else {
-      setAvailableCities([])
-    }
-  }, [formData.state])
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || [])
@@ -187,9 +170,9 @@ export default function CreateListingPage() {
       return
     }
 
-    if (!formData.city && !formData.customCity) {
-      toast.error('📍 Selecciona una ciudad')
-      document.getElementById('city-select')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    if (!formData.city) {
+      toast.error('📍 Ingresa tu ciudad')
+      document.getElementById('city-autocomplete')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
       return
     }
 
@@ -198,12 +181,10 @@ export default function CreateListingPage() {
     try {
       if (!user) throw new Error('Debes iniciar sesión')
 
-      // Determine final city value (custom or selected)
-      const finalCity = showCustomCity && formData.customCity 
-        ? formData.customCity.toLowerCase().trim().replace(/\s+/g, '_')
-        : formData.city
+      // Ensure city is normalized
+      const finalCity = normalizeCity(formData.city)
 
-      if (!finalCity) throw new Error('Debes seleccionar o escribir una ciudad')
+      if (!finalCity) throw new Error('Debes ingresar tu ciudad')
 
       console.log('Creating listing...')
 
@@ -584,45 +565,14 @@ export default function CreateListingPage() {
               <div className="space-y-2">
                 <Label htmlFor="city" className="text-sm font-semibold">Ciudad/Municipio *</Label>
                 {formData.state ? (
-                  <>
-                    <Select 
-                      value={showCustomCity ? 'otra' : formData.city} 
-                      onValueChange={(value) => {
-                        if (value === 'otra') {
-                          setShowCustomCity(true)
-                          setFormData({ ...formData, city: '' })
-                        } else {
-                          setShowCustomCity(false)
-                          setFormData({ ...formData, city: value, customCity: '' })
-                        }
-                      }} 
-                      required={!showCustomCity}
-                    >
-                      <SelectTrigger className="h-11">
-                        <SelectValue placeholder="¿Dónde está ubicado?" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {availableCities.map((city) => (
-                          <SelectItem key={city} value={city}>
-                            {t(`listing.cities.${city}`)}
-                          </SelectItem>
-                        ))}
-                        <SelectItem value="otra">Otra ciudad/municipio</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    
-                    {showCustomCity && (
-                      <div className="mt-2">
-                        <Input
-                          placeholder="Escribe tu ciudad o municipio"
-                          value={formData.customCity}
-                          onChange={(e) => setFormData({ ...formData, customCity: e.target.value })}
-                          required
-                          className="h-11"
-                        />
-                      </div>
-                    )}
-                  </>
+                  <CityAutocomplete
+                    value={formData.city}
+                    onChange={(value) => setFormData({ ...formData, city: value })}
+                    state={formData.state}
+                    placeholder="¿Dónde está ubicado?"
+                    required
+                    className="h-11"
+                  />
                 ) : (
                   <div className="h-11 rounded-md border border-gray-300 bg-gray-50 flex items-center px-3 text-sm text-gray-500">
                     Primero selecciona un estado

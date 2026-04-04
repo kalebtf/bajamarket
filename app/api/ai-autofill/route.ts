@@ -3,6 +3,17 @@ import OpenAI from 'openai'
 
 export async function POST(request: NextRequest) {
   try {
+    // Check if OpenAI API key is configured
+    if (!process.env.OPENAI_API_KEY) {
+      return NextResponse.json(
+        { 
+          error: 'La función de análisis automático no está disponible en este momento.',
+          feature_disabled: true 
+        },
+        { status: 503 }
+      )
+    }
+
     // Initialize OpenAI inside the handler (not at build time)
     const openai = new OpenAI({
       apiKey: process.env.OPENAI_API_KEY,

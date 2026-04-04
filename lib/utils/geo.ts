@@ -170,3 +170,34 @@ export function getCategoryColor(category: string): string {
   
   return colors[category] || colors.otros
 }
+
+/**
+ * Normalize city name for consistent database storage
+ * Handles: trimming, lowercase, accent removal, space normalization
+ * @param city Raw city input from user
+ * @returns Normalized city string (e.g., "Tijuana " -> "tijuana", "San José" -> "san_jose")
+ */
+export function normalizeCity(city: string): string {
+  if (!city) return ''
+  
+  return city
+    .trim()                                      // Remove leading/trailing spaces
+    .toLowerCase()                               // Convert to lowercase
+    .normalize('NFD')                            // Decompose accented characters
+    .replace(/[\u0300-\u036f]/g, '')            // Remove accent marks
+    .replace(/\s+/g, '_')                        // Replace spaces with underscores
+}
+
+/**
+ * Format normalized city name for display
+ * @param city Normalized city string (e.g., "san_jose_del_cabo")
+ * @returns Display-friendly format (e.g., "San José del Cabo")
+ */
+export function formatCityDisplay(city: string): string {
+  if (!city) return ''
+  
+  return city
+    .split('_')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ')
+}

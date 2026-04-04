@@ -51,6 +51,30 @@ export default function CreateListingPage() {
   const [gettingLocation, setGettingLocation] = useState(false)
   const [showLocationMap, setShowLocationMap] = useState(false)
 
+  // Sync map with city selection
+  useEffect(() => {
+    if (formData.city && CITY_COORDINATES[formData.city]) {
+      const coords = CITY_COORDINATES[formData.city]
+      setFormData(prev => ({
+        ...prev,
+        latitude: coords.lat,
+        longitude: coords.lng,
+      }))
+      setShowLocationMap(true)
+    }
+  }, [formData.city])
+
+  // Validate if coordinates match selected city
+  const validateCityCoordinates = (lat: number, lng: number, city: string): boolean => {
+    if (!city || !CITY_COORDINATES[city]) return true // No validation if no city coordinates
+    
+    const cityCoords = CITY_COORDINATES[city]
+    const distance = getDistance(lat, lng, cityCoords.lat, cityCoords.lng)
+    
+    // Allow up to 50km from city center
+    return distance <= 50
+  }
+
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!session) {
@@ -185,7 +209,14 @@ export default function CreateListingPage() {
     // Validate coordinates are within Baja region (if coordinates provided)
     if (formData.latitude && formData.longitude) {
       if (!isWithinBajaRegion(formData.latitude, formData.longitude)) {
-        toast.error('❌ La ubicación seleccionada está fuera de Baja California. Por favor selecciona una ubicación válida.')
+        toast.error('🗺️ El pin del mapa está fuera de Baja California. Por favor, arrastra el pin hacia tu ciudad en el mapa.')
+        return
+      }
+      
+      // Validate coordinates match selected city
+      if (!validateCityCoordinates(formData.latitude, formData.longitude, formData.city)) {
+        const cityName = formatCityName(formData.city)
+        toast.error(`📍 El pin del mapa no coincide con ${cityName}. Por favor, arrastra el pin más cerca de tu ciudad.`)
         return
       }
     }
@@ -589,7 +620,7 @@ export default function CreateListingPage() {
                       onValueChange={(value) => setFormData({ ...formData, city: value })} 
                       required
                     >
-                      <SelectTrigger className="h-11">
+                      <SelectTrigger className="h-11" title="Debes seleccionar una ciudad">
                         <SelectValue placeholder="Selecciona tu ciudad" />
                       </SelectTrigger>
                       <SelectContent>
@@ -652,44 +683,28 @@ export default function CreateListingPage() {
 
               {formData.latitude && formData.longitude && showLocationMap && (
                 <div className="space-y-3">
-                  <p className="text-sm text-gray-700 font-medium">
-                    Haz clic en el mapa para seleccionar la ubicación de tu producto
-                  </p>
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                    <p className="text-sm text-blue-900 font-medium flex items-center gap-2">
+                      <MapPin className="h-4 w-4" />
+                      Arrastra el pin rojo en el mapa para ajustar la ubicación exacta de tu producto
+                    </p>
+                    <p className="text-xs text-blue-700 mt-1">
+                      El pin debe estar cerca de {formatCityName(formData.city)} para que los compradores puedan encontrarlo fácilmente
+                    </p>
+                  </div>
                   <ListingMap
                     center={[formData.latitude, formData.longitude]}
                     position={[formData.latitude, formData.longitude]}
-                    height="250px"
+                    height="300px"
                     draggable={true}
                     onPositionChange={handleLocationChange}
                   />
-                  <p className="text-xs text-gray-500 italic">
-                    💡 Arrastra el pin para ajustar la ubicación. La ubicación es aproximada. Los compradores verán la zona, no tu dirección exacta.
+                  <p className="text-xs text-gray-500 italic flex items-start gap-2">
+                    <span className="text-base">💡</span>
+                    <span>Tu ubicación es aproximada y solo muestra la zona general, no tu dirección exacta.</span>
                   </p>
                 </div>
               )}
-
-              {/* City Selector Fallback */}
-              <div className="space-y-2">
-                <Label className="text-sm text-gray-700">O selecciona una ciudad:</Label>
-                <Select onValueChange={handleCitySelect}>
-                  <SelectTrigger className="h-11">
-                    <SelectValue placeholder="Selecciona tu ciudad" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="tijuana">Tijuana</SelectItem>
-                    <SelectItem value="mexicali">Mexicali</SelectItem>
-                    <SelectItem value="ensenada">Ensenada</SelectItem>
-                    <SelectItem value="tecate">Tecate</SelectItem>
-                    <SelectItem value="rosarito">Rosarito</SelectItem>
-                    <SelectItem value="san_quintin">San Quintín</SelectItem>
-                    <SelectItem value="la_paz">La Paz</SelectItem>
-                    <SelectItem value="cabo_san_lucas">Cabo San Lucas</SelectItem>
-                    <SelectItem value="san_jose_del_cabo">San José del Cabo</SelectItem>
-                    <SelectItem value="todos_santos">Todos Santos</SelectItem>
-                    <SelectItem value="loreto">Loreto</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
             </CardContent>
           </Card>
 

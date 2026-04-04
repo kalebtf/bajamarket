@@ -240,7 +240,15 @@ export default function EditListingPage() {
       // Validate coordinates are within Baja region (if coordinates provided)
       if (formData.latitude && formData.longitude) {
         if (!isWithinBajaRegion(formData.latitude, formData.longitude)) {
-          toast.error('❌ La ubicación seleccionada está fuera de Baja California. Por favor selecciona una ubicación válida.')
+          toast.error('🗺️ El pin del mapa está fuera de Baja California. Por favor, arrastra el pin hacia tu ciudad en el mapa.')
+          setLoading(false)
+          return
+        }
+        
+        // Validate coordinates match selected city
+        if (!validateCityCoordinates(formData.latitude, formData.longitude, finalCity)) {
+          const cityName = formatCityName(finalCity)
+          toast.error(`📍 El pin del mapa no coincide con ${cityName}. Por favor, arrastra el pin más cerca de tu ciudad.`)
           setLoading(false)
           return
         }

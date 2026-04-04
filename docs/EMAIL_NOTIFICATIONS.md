@@ -114,7 +114,7 @@ sudo supervisorctl restart nextjs
 
 ## Scheduling (Cron Job)
 
-### Option 1: Manual Trigger (Testing)
+### Option 1: Manual Trigger (Testing Only)
 
 Call the trigger endpoint manually:
 
@@ -129,34 +129,56 @@ fetch('/api/notifications/trigger', { method: 'POST' })
   .then(console.log)
 ```
 
-### Option 2: Vercel Cron (Production)
+### Option 2: cron-job.org (✅ RECOMMENDED for Production)
 
-If deploying to Vercel, create `vercel.json`:
+**Best for Vercel Hobby (Free) Plan users**
 
+⚠️ **Important:** Vercel Hobby plan does NOT support frequent cron jobs. Using `vercel.json` with `*/15 * * * *` will **block your deployments**.
+
+**Setup (5 minutes):**
+
+1. Go to https://cron-job.org and sign up (free)
+2. Create new cron job:
+   - **Title:** `Hidalgo BAzar Email Notifications`
+   - **URL:** `https://your-app.vercel.app/api/notifications/check-unread`
+   - **Schedule:** Every 15 minutes (`*/15 * * * *`)
+   - **Headers:**
+     - Name: `Authorization`
+     - Value: `Bearer YOUR_CRON_SECRET`
+3. Enable failure notifications
+4. Save and test
+
+**See detailed deployment guide:** `/app/docs/EMAIL_NOTIFICATIONS_DEPLOYMENT.md`
+
+### Option 3: GitHub Actions (Alternative)
+
+If you prefer keeping config in repo, use GitHub Actions workflow (see `.github/workflows/email-notifications.yml`)
+
+### Option 4: Vercel Cron (Vercel Pro Plan Only)
+
+❌ **NOT recommended for Hobby plan** - Will block deployments
+
+✅ **Only if you have Vercel Pro ($20/month):**
+
+Create `vercel.json`:
 ```json
 {
-  "crons": [
-    {
-      "path": "/api/notifications/check-unread",
-      "schedule": "*/15 * * * *"
-    }
-  ]
+  "crons": [{
+    "path": "/api/notifications/check-unread",
+    "schedule": "*/15 * * * *"
+  }]
 }
 ```
 
-This runs every 15 minutes.
+### ⚠️ Deployment Warning
 
-### Option 3: External Cron Service (Alternative)
+**If you see this error on Vercel:**
+> "Hobby accounts are limited to daily cron jobs. This cron expression (*/15 * * * *) would run more than once per day."
 
-Use services like:
-- cron-job.org (free)
-- EasyCron
-- GitHub Actions
-
-Example cron command:
-```bash
-*/15 * * * * curl -H "Authorization: Bearer YOUR_CRON_SECRET" https://yourdomain.com/api/notifications/check-unread
-```
+**Solution:**
+1. Delete `vercel.json` from your repo
+2. Push commit to resume deployments
+3. Use cron-job.org instead (free, works perfectly)
 
 ---
 

@@ -15,7 +15,7 @@ import { ArrowLeft, Upload, X, ShoppingBag, MapPin, Loader2 } from 'lucide-react
 import Image from 'next/image'
 import { v4 as uuidv4 } from 'uuid'
 import { CATEGORIES, CONDITIONS, STATES, STATE_CITIES } from '@/lib/constants'
-import { getUserPosition, CITY_COORDINATES, BAJA_CENTER, normalizeCity, isWithinBajaRegion, isValidBajaCity } from '@/lib/utils/geo'
+import { getUserPosition, CITY_COORDINATES, BAJA_CENTER, normalizeCity, isWithinBajaRegion, isValidBajaCity, getDistance } from '@/lib/utils/geo'
 import { formatCityName, formatStateName } from '@/lib/utils/format'
 import dynamic from 'next/dynamic'
 

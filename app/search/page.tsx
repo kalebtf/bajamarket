@@ -243,7 +243,7 @@ function SearchContent() {
                   </Select>
                 </div>
 
-                {/* State */}
+                {/* State (Restricted to Baja Only) */}
                 <div className="space-y-2">
                   <Label>Estado</Label>
                   <Select
@@ -255,11 +255,8 @@ function SearchContent() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">Todos</SelectItem>
-                      {STATES.map((state) => (
-                        <SelectItem key={state} value={state}>
-                          {formatStateName(state)}
-                        </SelectItem>
-                      ))}
+                      <SelectItem value="baja_california">Baja California</SelectItem>
+                      <SelectItem value="baja_california_sur">Baja California Sur</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

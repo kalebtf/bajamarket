@@ -14,10 +14,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { toast } from 'sonner'
 import { ArrowLeft, Upload, Camera } from 'lucide-react'
 import { v4 as uuidv4 } from 'uuid'
-import { STATES, STATE_CITIES } from '@/lib/constants'
-import { formatStateName } from '@/lib/utils/format'
-import { CityAutocomplete } from '@/components/CityAutocomplete'
-import { normalizeCity } from '@/lib/utils/geo'
+import { STATE_CITIES } from '@/lib/constants'
+import { formatCityName, formatStateName } from '@/lib/utils/format'
 
 export default function ProfileSettingsPage() {
   const t = useTranslations()
@@ -135,7 +133,7 @@ export default function ProfileSettingsPage() {
         .update({
           name: formData.name,
           state: formData.state,
-          city: normalizeCity(formData.city),
+          city: formData.city, // Already normalized from dropdown
           phone: formData.phone,
           bio: formData.bio,
           instagram: formData.instagram,
@@ -229,16 +227,13 @@ export default function ProfileSettingsPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="state" className="text-sm font-semibold">Estado *</Label>
-                <Select value={formData.state} onValueChange={(value) => setFormData({ ...formData, state: value })} required>
+                <Select value={formData.state} onValueChange={(value) => setFormData({ ...formData, state: value, city: '' })} required>
                   <SelectTrigger className="h-11">
                     <SelectValue placeholder="Selecciona tu estado" />
                   </SelectTrigger>
                   <SelectContent>
-                    {STATES.map((state) => (
-                      <SelectItem key={state} value={state}>
-                        {formatStateName(state)}
-                      </SelectItem>
-                    ))}
+                    <SelectItem value="baja_california">Baja California</SelectItem>
+                    <SelectItem value="baja_california_sur">Baja California Sur</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -246,14 +241,22 @@ export default function ProfileSettingsPage() {
               <div className="space-y-2">
                 <Label htmlFor="city" className="text-sm font-semibold">Ciudad *</Label>
                 {formData.state ? (
-                  <CityAutocomplete
-                    value={formData.city}
-                    onChange={(value) => setFormData({ ...formData, city: value })}
-                    state={formData.state}
-                    placeholder="Selecciona tu ciudad"
+                  <Select 
+                    value={formData.city} 
+                    onValueChange={(value) => setFormData({ ...formData, city: value })} 
                     required
-                    className="h-11"
-                  />
+                  >
+                    <SelectTrigger className="h-11">
+                      <SelectValue placeholder="Selecciona tu ciudad" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(STATE_CITIES[formData.state] || []).map((city) => (
+                        <SelectItem key={city} value={city}>
+                          {formatCityName(city)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 ) : (
                   <div className="h-11 rounded-md border border-gray-300 bg-gray-50 flex items-center px-3 text-sm text-gray-500">
                     Primero selecciona un estado

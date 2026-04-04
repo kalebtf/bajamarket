@@ -15,8 +15,6 @@ import Link from 'next/link'
 import { CheckCircle2, Eye, EyeOff } from 'lucide-react'
 import { STATES, STATE_CITIES } from '@/lib/constants'
 import { formatCityName, formatStateName } from '@/lib/utils/format'
-import { CityAutocomplete } from '@/components/CityAutocomplete'
-import { normalizeCity } from '@/lib/utils/geo'
 
 export default function SignUpPage() {
   const t = useTranslations()
@@ -51,8 +49,8 @@ export default function SignUpPage() {
       return
     }
 
-    // Ensure city is normalized
-    const finalCity = normalizeCity(formData.city)
+    // Ensure city is provided (already normalized from dropdown)
+    const finalCity = formData.city
 
     if (!finalCity) {
       toast.error('Debes ingresar tu ciudad')
@@ -288,35 +286,43 @@ export default function SignUpPage() {
               )}
             </div>
             
-            {/* State */}
+            {/* State (Restricted to Baja Only) */}
             <div className="space-y-2">
               <Label htmlFor="state" className="text-sm font-semibold">Estado</Label>
-              <Select value={formData.state} onValueChange={(value) => setFormData({ ...formData, state: value })} required>
+              <Select value={formData.state} onValueChange={(value) => setFormData({ ...formData, state: value, city: '' })} required>
                 <SelectTrigger className="h-11">
                   <SelectValue placeholder="Selecciona tu estado" />
                 </SelectTrigger>
                 <SelectContent>
-                  {STATES.map((state) => (
-                    <SelectItem key={state} value={state}>
-                      {formatStateName(state)}
-                    </SelectItem>
-                  ))}
+                  <SelectItem value="baja_california">Baja California</SelectItem>
+                  <SelectItem value="baja_california_sur">Baja California Sur</SelectItem>
                 </SelectContent>
               </Select>
+              <p className="text-xs text-gray-500">
+                Solo disponible para residentes de Baja California
+              </p>
             </div>
 
-            {/* City with Autocomplete */}
+            {/* City (Strict Dropdown) */}
             <div className="space-y-2">
               <Label htmlFor="city" className="text-sm font-semibold">Ciudad/Municipio</Label>
               {formData.state ? (
-                <CityAutocomplete
-                  value={formData.city}
-                  onChange={(value) => setFormData({ ...formData, city: value })}
-                  state={formData.state}
-                  placeholder="Escribe tu ciudad"
+                <Select 
+                  value={formData.city} 
+                  onValueChange={(value) => setFormData({ ...formData, city: value })}
                   required
-                  className="h-11"
-                />
+                >
+                  <SelectTrigger className="h-11">
+                    <SelectValue placeholder="Selecciona tu ciudad" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(STATE_CITIES[formData.state] || []).map((city) => (
+                      <SelectItem key={city} value={city}>
+                        {formatCityName(city)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               ) : (
                 <div className="h-11 rounded-md border border-gray-300 bg-gray-50 flex items-center px-3 text-sm text-gray-500">
                   Primero selecciona un estado

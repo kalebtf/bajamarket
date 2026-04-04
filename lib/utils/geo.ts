@@ -1,4 +1,5 @@
 // Geolocation utilities for Hidalgo BAzar's
+import { STATE_CITIES } from '@/lib/constants'
 
 // Default coordinates for Baja California cities
 export const CITY_COORDINATES: Record<string, { lat: number; lng: number }> = {
@@ -200,4 +201,51 @@ export function formatCityDisplay(city: string): string {
     .split('_')
     .map(word => word.charAt(0).toUpperCase() + word.slice(1))
     .join(' ')
+}
+
+/**
+ * Baja California region boundaries
+ * Approximate bounding box for Baja California + Baja California Sur
+ */
+export const BAJA_BOUNDARIES = {
+  // Northernmost point: Near Tijuana
+  north: 32.72,
+  // Southernmost point: Cabo San Lucas
+  south: 22.88,
+  // Westernmost point: Pacific coast
+  west: -117.13,
+  // Easternmost point: Gulf of California coast
+  east: -109.36,
+}
+
+/**
+ * Check if coordinates are within Baja California region
+ * @param lat Latitude
+ * @param lng Longitude
+ * @returns true if within Baja California or Baja California Sur
+ */
+export function isWithinBajaRegion(lat: number, lng: number): boolean {
+  return (
+    lat >= BAJA_BOUNDARIES.south &&
+    lat <= BAJA_BOUNDARIES.north &&
+    lng >= BAJA_BOUNDARIES.west &&
+    lng <= BAJA_BOUNDARIES.east
+  )
+}
+
+/**
+ * Validate if a city belongs to allowed Baja states
+ * @param city Normalized city name
+ * @param state State code
+ * @returns true if city is in Baja California or Baja California Sur
+ */
+export function isValidBajaCity(city: string, state: string): boolean {
+  if (!city || !state) return false
+  
+  const allowedStates = ['baja_california', 'baja_california_sur']
+  if (!allowedStates.includes(state)) return false
+  
+  // Check if city exists in the state's city list
+  const stateCities = STATE_CITIES[state] || []
+  return stateCities.includes(city)
 }

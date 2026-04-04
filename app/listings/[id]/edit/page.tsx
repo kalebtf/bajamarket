@@ -15,8 +15,8 @@ import { ArrowLeft, Upload, X, MapPin, Loader2 } from 'lucide-react'
 import Image from 'next/image'
 import { v4 as uuidv4 } from 'uuid'
 import { CATEGORIES, CONDITIONS, STATES, STATE_CITIES } from '@/lib/constants'
-import { getUserPosition, CITY_COORDINATES, BAJA_CENTER, normalizeCity } from '@/lib/utils/geo'
-import { CityAutocomplete } from '@/components/CityAutocomplete'
+import { getUserPosition, CITY_COORDINATES, BAJA_CENTER, normalizeCity, isWithinBajaRegion, isValidBajaCity } from '@/lib/utils/geo'
+import { formatCityName, formatStateName } from '@/lib/utils/format'
 import dynamic from 'next/dynamic'
 
 // Dynamic import for map component (avoid SSR)
@@ -229,6 +229,22 @@ export default function EditListingPage() {
       const finalCity = normalizeCity(formData.city)
 
       if (!finalCity) throw new Error('Debes ingresar tu ciudad')
+
+      // Validate city is from allowed Baja states
+      if (!isValidBajaCity(finalCity, formData.state)) {
+        toast.error('❌ Ciudad no válida. Solo se permiten ciudades de Baja California y Baja California Sur.')
+        setLoading(false)
+        return
+      }
+
+      // Validate coordinates are within Baja region (if coordinates provided)
+      if (formData.latitude && formData.longitude) {
+        if (!isWithinBajaRegion(formData.latitude, formData.longitude)) {
+          toast.error('❌ La ubicación seleccionada está fuera de Baja California. Por favor selecciona una ubicación válida.')
+          setLoading(false)
+          return
+        }
+      }
 
       const newPrice = parseFloat(formData.price)
       
@@ -484,33 +500,50 @@ export default function EditListingPage() {
                 </Select>
               </div>
 
+              {/* State (Restricted to Baja Only) */}
               <div className="space-y-2">
                 <Label htmlFor="state" className="text-sm font-semibold">Estado *</Label>
-                <Select value={formData.state} onValueChange={(value) => setFormData({ ...formData, state: value })} required>
+                <Select value={formData.state} onValueChange={(value) => {
+                  setFormData({ ...formData, state: value, city: '' })
+                }} required>
                   <SelectTrigger className="h-11">
-                    <SelectValue placeholder="Selecciona un estado" />
+                    <SelectValue placeholder="Selecciona el estado" />
                   </SelectTrigger>
                   <SelectContent>
-                    {STATES.map((state) => (
-                      <SelectItem key={state} value={state}>
-                        {t(`listing.states.${state}`)}
-                      </SelectItem>
-                    ))}
+                    <SelectItem value="baja_california">Baja California</SelectItem>
+                    <SelectItem value="baja_california_sur">Baja California Sur</SelectItem>
                   </SelectContent>
                 </Select>
+                <p className="text-xs text-gray-500">
+                  Solo se permiten publicaciones en Baja California y Baja California Sur
+                </p>
               </div>
 
+              {/* City (Strict Dropdown - No Free Text) */}
               <div className="space-y-2">
                 <Label htmlFor="city" className="text-sm font-semibold">Ciudad/Municipio *</Label>
                 {formData.state ? (
-                  <CityAutocomplete
-                    value={formData.city}
-                    onChange={(value) => setFormData({ ...formData, city: value })}
-                    state={formData.state}
-                    placeholder="¿Dónde está ubicado?"
-                    required
-                    className="h-11"
-                  />
+                  <>
+                    <Select 
+                      value={formData.city} 
+                      onValueChange={(value) => setFormData({ ...formData, city: value })} 
+                      required
+                    >
+                      <SelectTrigger className="h-11">
+                        <SelectValue placeholder="Selecciona tu ciudad" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {(STATE_CITIES[formData.state] || []).map((city) => (
+                          <SelectItem key={city} value={city}>
+                            {formatCityName(city)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-gray-500">
+                      ⚠️ Solo se permiten ciudades de la lista. No se aceptan ubicaciones fuera de Baja California.
+                    </p>
+                  </>
                 ) : (
                   <div className="h-11 rounded-md border border-gray-300 bg-gray-50 flex items-center px-3 text-sm text-gray-500">
                     Primero selecciona un estado
